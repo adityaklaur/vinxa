@@ -1,4 +1,5 @@
 import {
+  toSegment,
   toMeeting,
   toMeetingDetail,
   toNotes,
@@ -9,6 +10,7 @@ import {
   type WireNotes,
   type WirePublicNotes,
   type WireShare,
+  type WireSegment,
 } from "./backend";
 import { getAccessToken } from "./auth";
 import {
@@ -22,9 +24,12 @@ import type {
   Meeting,
   MeetingDetail,
   MeetingNotes,
+  LocalSpeakerMode,
   PublicNotes,
   ShareLink,
   SourceMode,
+  TranscriptSegment,
+  TranscriptionLanguage,
 } from "./types";
 
 /**
@@ -60,11 +65,26 @@ export interface CreateMeetingInput {
   title: string;
   sourceMode: SourceMode;
   consentConfirmed: true;
+  /** Recognition language. Omitted → the server default (DEFAULT_LANGUAGE). */
+  language?: TranscriptionLanguage;
+  /** Names, products and jargon to bias recognition toward. */
+  vocabulary?: string[];
+  localSpeakerMode?: LocalSpeakerMode;
+  /** Post-meeting refinement; needs explicit consent to keep the audio temporarily. */
+  refinement?: { enabled: boolean; retainAudioConsent: boolean };
+}
+
+export interface SegmentCorrectionInput {
+  text?: string;
+  /** An existing label ("You", "Speaker 2") or a new "Speaker N". */
+  speaker?: string;
 }
 
 export interface ApiClient {
   createMeeting(input: CreateMeetingInput): Promise<{ meetingId: string; status: string }>;
-  getTicket(meetingId: string): Promise<{ ticket: string; wsUrl?: string }>;
+  /** resume: re-attach to a recording whose connection dropped. */
+  getTicket(meetingId: string, resume?: boolean): Promise<{ ticket: string; wsUrl?: string }>;
+  correctSegment(meetingId: string, segmentId: string, input: SegmentCorrectionInput): Promise<{ segment: TranscriptSegment; notesStale: boolean }>;
   getMeeting(meetingId: string): Promise<MeetingDetail>;
   listMeetings(): Promise<Meeting[]>;
   retryNotes(meetingId: string): Promise<MeetingNotes>;
@@ -118,11 +138,23 @@ class RealApiClient implements ApiClient {
     });
   }
 
-  async getTicket(meetingId: string) {
-    return this.request(`/api/meetings/${meetingId}/ticket`, { method: "POST" }, (data) => {
+  async getTicket(meetingId: string, resume = false) {
+    const init: RequestInit = resume ? { method: "POST", body: JSON.stringify({ resume: true }) } : { method: "POST" };
+    return this.request(`/api/meetings/${meetingId}/ticket`, init, (data) => {
       const d = data as { ticket: string; wsUrl?: string };
       return { ticket: d.ticket, wsUrl: d.wsUrl };
     });
+  }
+
+  async correctSegment(meetingId: string, segmentId: string, input: SegmentCorrectionInput) {
+    return this.request(
+      `/api/meetings/${meetingId}/segments/${encodeURIComponent(segmentId)}`,
+      { method: "PATCH", body: JSON.stringify(input) },
+      (data) => {
+        const d = data as { segment: WireSegment; notesStale: boolean };
+        return { segment: toSegment(d.segment), notesStale: d.notesStale };
+      },
+    );
   }
 
   async getMeeting(meetingId: string) {
@@ -194,6 +226,7 @@ class MockApiClient implements ApiClient {
       id,
       title: input.title || "Untitled meeting",
       sourceMode: input.sourceMode,
+      language: input.language,
       status: "created",
       startedAt: new Date().toISOString(),
       endedAt: null,
@@ -211,6 +244,26 @@ class MockApiClient implements ApiClient {
   async getTicket() {
     await delay(150);
     return { ticket: "mock-ticket" };
+  }
+
+  async correctSegment(meetingId: string, segmentId: string, input: SegmentCorrectionInput) {
+    await delay(200);
+    const record = this.meetings.get(meetingId);
+    const seg = record?.detail.segments.find((s) => s.id === segmentId);
+    if (!record || !seg) throw new ApiError(404, "Segment not found.");
+    const label = input.speaker ?? seg.label;
+    const m = /^Speaker (\d+)$/.exec(label ?? "");
+    const updated: TranscriptSegment = {
+      ...seg,
+      text: input.text ?? seg.text,
+      label,
+      speaker: m ? Number(m[1]) - 1 : seg.speaker,
+      edited: true,
+      speakerUncertain: input.speaker ? false : seg.speakerUncertain,
+      words: input.text ? undefined : seg.words,
+    };
+    record.detail = { ...record.detail, segments: record.detail.segments.map((s) => (s.id === segmentId ? updated : s)) };
+    return { segment: updated, notesStale: true };
   }
 
   async getMeeting(meetingId: string) {

@@ -10,7 +10,8 @@ import { api, appConfig } from "@/lib/api";
 import { beginCapture, endCapture } from "@/lib/audio/captureSession";
 import { describeCaptureError } from "@/hooks/useAudioCapture";
 import { formatDate, formatDuration } from "@/lib/format";
-import type { Meeting, SourceMode } from "@/lib/types";
+import { LANGUAGE_OPTIONS, type LocalSpeakerMode, type Meeting, type SourceMode, type TranscriptionLanguage } from "@/lib/types";
+import type { MicProcessing } from "@/lib/audio/recorder";
 
 /**
  * Home / new meeting (blueprint section 10, screen 1).
@@ -22,12 +23,48 @@ import type { Meeting, SourceMode } from "@/lib/types";
  */
 
 const SESSION_KEY = "vinxa:session";
+const PREFS_KEY = "vinxa:prefs";
+
+interface Prefs {
+  language: TranscriptionLanguage;
+  vocabulary: string;
+  localSpeakerMode: LocalSpeakerMode;
+  micProcessing: MicProcessing;
+  refine: boolean;
+}
+
+/** First visit: guess the language from the browser locale; afterwards, remember the last choice. */
+function defaultPrefs(): Prefs {
+  const nav = typeof navigator !== "undefined" ? navigator.language : "en";
+  const language: TranscriptionLanguage = nav.startsWith("hi") ? "hi" : nav === "en-IN" ? "en-IN" : "en";
+  const base: Prefs = { language, vocabulary: "", localSpeakerMode: "single", micProcessing: "voice", refine: false };
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PREFS_KEY) ?? "{}") as Partial<Prefs>;
+    return { ...base, ...saved, refine: false }; // consent to keep audio is asked every time
+  } catch {
+    return base;
+  }
+}
+
+/** One term per line (or comma-separated); trimmed, deduplicated, max 100 × 60 chars. */
+function parseVocabulary(raw: string): string[] {
+  const seen = new Set<string>();
+  return raw
+    .split(/[\n,;]/)
+    .map((t) => t.trim().slice(0, 60))
+    .filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()))
+    .slice(0, 100);
+}
 
 export default function HomePage() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [source, setSource] = useState<"mic" | "tab">("mic");
   const [includeMic, setIncludeMic] = useState(false);
+  const [prefs, setPrefs] = useState<Prefs>({ language: "en", vocabulary: "", localSpeakerMode: "single", micProcessing: "voice", refine: false });
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  useEffect(() => setPrefs(defaultPrefs()), []);
+  const updatePrefs = (p: Partial<Prefs>) => setPrefs((prev) => ({ ...prev, ...p }));
   const [consentOpen, setConsentOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +102,7 @@ export default function HomePage() {
     // Start capture FIRST, synchronously inside this click: the browser only
     // shows the tab-share picker during a user gesture. The capture keeps
     // running across the navigation to the meeting page (src/lib/audio).
-    const captureStarted = appConfig.isDemoMode ? Promise.resolve() : beginCapture(sourceMode);
+    const captureStarted = appConfig.isDemoMode ? Promise.resolve() : beginCapture(sourceMode, prefs.micProcessing);
     setConsentOpen(false);
     setCreating(true);
     setError(null);
@@ -77,15 +114,22 @@ export default function HomePage() {
       return;
     }
     try {
+      const vocabulary = parseVocabulary(prefs.vocabulary);
       const { meetingId } = await api.createMeeting({
         title: title.trim() || "Untitled meeting",
         sourceMode,
         consentConfirmed: true,
+        language: prefs.language,
+        vocabulary: vocabulary.length ? vocabulary : undefined,
+        localSpeakerMode: sourceMode === "tab+mic" ? prefs.localSpeakerMode : undefined,
+        refinement: prefs.refine ? { enabled: true, retainAudioConsent: true } : undefined,
       });
       try {
+        const { refine: _consentIsPerMeeting, ...remembered } = prefs;
+        window.localStorage.setItem(PREFS_KEY, JSON.stringify(remembered));
         window.sessionStorage.setItem(
           SESSION_KEY,
-          JSON.stringify({ source, includeMic, title: title.trim() }),
+          JSON.stringify({ source, includeMic, title: title.trim(), micProcessing: prefs.micProcessing }),
         );
       } catch {
         // Session storage unavailable — the meeting screen falls back to mic.
@@ -157,6 +201,92 @@ export default function HomePage() {
             />
           </div>
 
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+              Spoken language
+              <select
+                value={prefs.language}
+                onChange={(e) => updatePrefs({ language: e.target.value as TranscriptionLanguage })}
+                disabled={creating}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[15px] text-slate-900 focus:border-brand focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+              >
+                {LANGUAGE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <span className="mt-1 block text-xs font-normal text-slate-500 dark:text-slate-400">
+                Choose Hinglish when people mix Hindi and English.
+              </span>
+            </label>
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+              Names &amp; terms <span className="font-normal text-slate-400">(optional)</span>
+              <textarea
+                value={prefs.vocabulary}
+                onChange={(e) => updatePrefs({ vocabulary: e.target.value })}
+                disabled={creating}
+                rows={2}
+                placeholder={"Priya Raman, Supabase, Q3 roadmap"}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+              />
+              <span className="mt-1 block text-xs font-normal text-slate-500 dark:text-slate-400">
+                People, products and jargon the transcript should spell correctly.
+              </span>
+            </label>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="mt-4 text-xs font-medium text-slate-500 underline decoration-dotted underline-offset-2 hover:text-brand dark:text-slate-400"
+          >
+            {showAdvanced ? "Hide" : "More"} transcription options
+          </button>
+          {showAdvanced && (
+            <div className="mt-3 space-y-3 rounded-2xl bg-slate-50 p-4 text-sm dark:bg-slate-800/60">
+              {sourceMode === "tab+mic" && (
+                <label className="block text-slate-700 dark:text-slate-300">
+                  Who is on your microphone?{" "}
+                  <select
+                    value={prefs.localSpeakerMode}
+                    onChange={(e) => updatePrefs({ localSpeakerMode: e.target.value as LocalSpeakerMode })}
+                    className="ml-1 rounded-md border border-slate-300 bg-white px-2 py-1 dark:border-slate-600 dark:bg-slate-800"
+                  >
+                    <option value="single">Only me — label it “You”</option>
+                    <option value="diarize">Several people (a meeting room)</option>
+                  </select>
+                </label>
+              )}
+              {sourceMode !== "tab" && (
+                <label className="block text-slate-700 dark:text-slate-300">
+                  Microphone processing{" "}
+                  <select
+                    value={prefs.micProcessing}
+                    onChange={(e) => updatePrefs({ micProcessing: e.target.value as MicProcessing })}
+                    className="ml-1 rounded-md border border-slate-300 bg-white px-2 py-1 dark:border-slate-600 dark:bg-slate-800"
+                  >
+                    <option value="voice">Speakers / laptop mic (echo cancellation on)</option>
+                    <option value="raw">Headset (no processing — best fidelity)</option>
+                  </select>
+                </label>
+              )}
+              <label className="flex items-start gap-2 text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={prefs.refine}
+                  onChange={(e) => updatePrefs({ refine: e.target.checked })}
+                  className="mt-1"
+                />
+                <span>
+                  Refine the transcript after the meeting with a higher-accuracy pass. You get notes right away;
+                  refined notes replace them a little later. This keeps the meeting audio{" "}
+                  <strong>encrypted on the server until refinement finishes</strong> (deleted automatically, at most 24 hours).
+                </span>
+              </label>
+            </div>
+          )}
+
           {error && (
             <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">
               {error}
@@ -183,7 +313,7 @@ export default function HomePage() {
           </h2>
           <ol className="mt-4 grid gap-3 sm:grid-cols-3">
             {[
-              { step: "1", title: "Choose a source", text: "Microphone, or a shared meeting tab — with your mic mixed in if you like." },
+              { step: "1", title: "Choose a source", text: "Microphone, or a shared meeting tab — plus your mic, kept separate so your words are labelled “You”." },
               { step: "2", title: "Watch it transcribe", text: "Words appear live, with speaker labels and timestamps on every line." },
               { step: "3", title: "Stop and share", text: "Summary, decisions and action items appear — with a read-only link to send." },
             ].map((item) => (

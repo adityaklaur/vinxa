@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
-import { CaptureError } from "@/lib/audio/recorder";
+import { CaptureError, type SourceFrame } from "@/lib/audio/recorder";
 import { attachCapture, beginCapture, endCapture, getCapture } from "@/lib/audio/captureSession";
-import type { SourceMode } from "@/lib/types";
+import type { AudioSource, SourceMode } from "@/lib/types";
 
 /**
  * useAudioCapture — browser audio capture (blueprint section 04).
  *
  * The audio lifecycle lives OUTSIDE React (src/lib/audio): MediaStreams,
- * AudioContext, AudioWorklet, gain/mix nodes, track cleanup. The page only
- * receives PCM frames (100 ms, 16 kHz mono s16le) and a live level.
+ * AudioContext, AudioWorklet, channel routing, track cleanup. The page only
+ * receives per-source PCM frames (100 ms, 16 kHz mono s16le, tagged mic/tab) and live levels.
  *
  * Capture normally starts in the home page's Record click (`beginCapture`),
  * because the tab-share picker needs a user gesture. `start()` here attaches
  * to that running capture; if there is none (page refreshed), it starts one,
  * which works for the microphone, while tab modes need the "Try again" click.
  *
- * - Microphone: echo cancellation + noise suppression.
+ * - Microphone: echo cancellation + noise suppression ("voice", default) or raw.
  * - Shared tab: the stream MUST carry an audio track or capture is refused.
- * - Tab + mic: both sources mixed through 0.5 gain nodes so the sum cannot clip.
+ * - Tab + mic: the two sources are NOT mixed. Each is captured, resampled and
+ *   streamed separately (tagged frames), so the server can transcribe them on
+ *   separate streams: your microphone is "You", the tab is diarized.
  * - Stop flushes the last partial frame so the final words are not lost.
  */
 
@@ -26,11 +28,13 @@ export type CaptureStatus = "idle" | "active" | "error";
 export interface AudioCapture {
   status: CaptureStatus;
   level: number;
+  /** Per-source level (0–1) — separate meters for mic and tab. */
+  levels: Partial<Record<AudioSource, number>>;
   error: string | null;
   source: SourceMode | null;
   start: (
     mode: SourceMode,
-    onFrame: (pcm: ArrayBuffer) => void,
+    onFrame: (frame: SourceFrame) => void,
     onSourceEnded: () => void,
   ) => Promise<void>;
   stop: () => Promise<void>;
@@ -63,6 +67,7 @@ export function describeCaptureError(err: unknown, mode: SourceMode): string {
 export function useAudioCapture(): AudioCapture {
   const [status, setStatus] = useState<CaptureStatus>("idle");
   const [level, setLevel] = useState(0);
+  const [levels, setLevels] = useState<Partial<Record<AudioSource, number>>>({});
   const [error, setError] = useState<string | null>(null);
   const [source, setSource] = useState<SourceMode | null>(null);
 
@@ -72,12 +77,13 @@ export function useAudioCapture(): AudioCapture {
   const stop = useCallback(async () => {
     await endCapture();
     setLevel(0);
+    setLevels({});
     setStatus("idle");
     setSource(null);
   }, []);
 
   const start = useCallback(
-    async (mode: SourceMode, onFrame: (pcm: ArrayBuffer) => void, onSourceEnded: () => void) => {
+    async (mode: SourceMode, onFrame: (frame: SourceFrame) => void, onSourceEnded: () => void) => {
       setError(null);
       try {
         let session = getCapture(mode);
@@ -88,7 +94,17 @@ export function useAudioCapture(): AudioCapture {
           await session.ready;
         }
         if (!session) throw new Error("Audio capture could not start.");
-        attachCapture(session, onFrame, setLevel, () => onSourceEnded());
+        const latest: Partial<Record<AudioSource, number>> = {};
+        attachCapture(
+          session,
+          onFrame,
+          (l, source) => {
+            latest[source] = l;
+            setLevels({ ...latest });
+            setLevel(Math.max(...Object.values(latest).map((v) => v ?? 0)));
+          },
+          () => onSourceEnded(),
+        );
         setSource(mode);
         setStatus("active");
       } catch (err) {
@@ -101,5 +117,5 @@ export function useAudioCapture(): AudioCapture {
     [],
   );
 
-  return { status, level, error, source, start, stop };
+  return { status, level, levels, error, source, start, stop };
 }

@@ -3,7 +3,7 @@ import type { SourceMode } from "@/lib/types";
 /**
  * SourcePicker — choose where the audio comes from (blueprint section 10).
  * Two clear cards, one choice. When "Shared meeting tab" is selected, an
- * extra toggle offers to mix the microphone in (so the local participant
+ * extra toggle adds the microphone as a SEPARATE source (so the local participant
  * is heard too). The toggle is what turns `tab` into `tab+mic`.
  */
 
