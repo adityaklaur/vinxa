@@ -1,0 +1,18 @@
+{
+  "scenario": "en-single",
+  "synthetic": true,
+  "language": "en",
+  "vocabulary": 10,
+  "status": "ready",
+  "incomplete": false,
+  "segments": 6,
+  "wer": 0,
+  "cer": 0,
+  "lowConfidenceWords": 1,
+  "speakers": [
+    "Speaker 1"
+  ],
+  "stopToNotesMs": 420,
+  "consoleErrors": [],
+  "hypothesis": "Today, I want to walk through the release plan for the transcription service. We moved the audio pipeline to an AudioWorklet. And we stream raw PCM audio over a WebSocket. The API is written in TypeScript and the data lives in Supabase. Next week we will connect Jira and Azure DevOps. So action items become tickets automatically."
+}

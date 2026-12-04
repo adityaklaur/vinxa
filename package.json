@@ -10,7 +10,14 @@
     "dev:api": "npm run dev -w @vinxa/api",
     "start:api": "npm run start -w @vinxa/api",
     "typecheck": "npm run typecheck -w @vinxa/api",
-    "test": "npm run test -w @vinxa/api"
+    "test": "npm run test -w @vinxa/api",
+    "test:eval-lib": "tsx --test eval/lib/metrics.test.ts eval/lib/worklet.test.ts",
+    "test:integration": "tsx --test tests/socket-resume.test.ts",
+    "test:all": "npm test && npm run test:eval-lib",
+    "eval:dataset": "tsx eval/generate-dataset.ts",
+    "eval": "tsx eval/run.ts",
+    "sync:frontend": "node scripts/sync-frontend.mjs",
+    "build:audio-kit": "npm run build:browser -w @vinxa/audio-kit"
   },
   "dependencies": {
     "zod": "^4.1.0"

@@ -66,3 +66,36 @@ test("ack trims the client queue (memory stays bounded while connected)", { time
   assert.equal(socket.stats.queued, 0);
   await socket.stop();
 });
+
+test("server: gaps are filled with silence and counted, duplicates are dropped (raw protocol-2 frames)", { timeout: 30_000 }, async () => {
+  const { encodeFrame } = await import("../packages/contracts/src/frame.ts");
+  const api = new VinxaApi({ apiUrl: API });
+  const { meetingId } = await api.createMeeting({ title: "gap test", sourceMode: "mic", consentConfirmed: true });
+  const { wsUrl } = await api.ticket(meetingId);
+  const ws = new WebSocket(wsUrl);
+  const msgs: any[] = [];
+  ws.onmessage = (e) => typeof e.data === "string" && msgs.push(JSON.parse(e.data));
+  await new Promise((r) => (ws.onopen = r));
+  ws.send(JSON.stringify({ type: "start", meetingId, codec: "linear16", sampleRate: 16000, protocol: 2, sources: ["mic"] }));
+  while (!msgs.some((m) => m.type === "ready")) await sleep(50);
+  const seqs = [0, 1, 2, 3, 4, 4, 3, 10, 11, 12]; // 5–9 missing, 4 and 3 repeated
+  for (const s of seqs) {
+    ws.send(encodeFrame("mic", s, tone(s)));
+    await sleep(100);
+  }
+  const deadline = Date.now() + 6000;
+  let d: any;
+  while (Date.now() < deadline) {
+    d = [...msgs].reverse().find((m) => m.type === "diagnostics")?.sources.mic;
+    if (d && d.framesReceived >= 8) break;
+    await sleep(200);
+  }
+  assert.equal(d.framesReceived, 8);
+  assert.equal(d.framesMissing, 5);
+  assert.equal(d.framesDuplicate, 2);
+  const ack = [...msgs].reverse().find((m) => m.type === "ack");
+  assert.equal(ack.seq.mic, 12, "ack = highest contiguous seq after gap fill");
+  ws.send(JSON.stringify({ type: "stop", lastFrameSeq: 12 }));
+  while (!msgs.some((m) => m.type === "notes.ready" || m.type === "notes.failed")) await sleep(100);
+  ws.close();
+});

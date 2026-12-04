@@ -1,0 +1,18 @@
+{
+  "scenario": "hi-single",
+  "synthetic": true,
+  "language": "hi",
+  "vocabulary": 0,
+  "status": "ready",
+  "incomplete": false,
+  "segments": 4,
+  "wer": 0.0263,
+  "cer": 0.0467,
+  "lowConfidenceWords": 0,
+  "speakers": [
+    "Speaker 1"
+  ],
+  "stopToNotesMs": 384,
+  "consoleErrors": [],
+  "hypothesis": "आज की बैठक में हम नए उत्पाद की योजना पर बात करेंगे. सबसे पहले हमें ग्राहकों की प्रतिक्रिया को समझना होगा. उसके बाद हम अगले महीने के लक्ष्य तय करेंगे. सभी लोग अपनी report शुक्रवार तक भेज दें."
+}

@@ -69,3 +69,31 @@ Owner of this part: backend, streaming and audio. The frontend is built by a tea
   - Test-only quirk: Chrome needs `--disable-features=AudioServiceSandbox` to read the fake-mic WAV on macOS.
 - Deleted the 9 test meetings from Supabase so the demo history starts empty.
 - **Still to do:** a human two-person test in Chrome and Edge (tab mode especially), deployment (Render + Vercel), and the notes-latency watch (Gemini took 5.5–8.7 s in these runs, about 11 s end to end in the UI, so consider a faster model if it keeps creeping up).
+
+## 2026-12-04 — running alongside another session
+- Another Claude Code session was using ports 8080/3000 (test mode: no LLM, no Supabase) and has edited backend code (echoGuard, refine, retention, migration 003).
+- Ran the real setup side by side: API on :8081 (`PORT=8081 WEB_ORIGIN=http://localhost:3001,... npm run dev:api`), frontend on :3001 with `NEXT_DIST_DIR=.next-3001 NEXT_PUBLIC_API_URL=http://localhost:8081 NEXT_PUBLIC_WS_URL=ws://localhost:8081/ws npx next dev -p 3001`.
+- Frontend `next.config.mjs` now reads `distDir` from `NEXT_DIST_DIR` so two dev servers do not share `.next`; `/.next-*/` added to .gitignore.
+- API warns: `supabase/migrations/003_transcription_quality.sql` not applied — refinement/word timings disabled until run in the Supabase SQL Editor.
+
+## 2026-12-04: session 2 — transcription accuracy and diarization
+
+Branch `feat/transcription-accuracy` (both repos). Full write-up: [TRANSCRIPTION_IMPROVEMENTS.md](TRANSCRIPTION_IMPROVEMENTS.md).
+
+### Done
+- [x] Evaluation harness (`eval/`): 10 synthetic scenarios; WER, CER, DER, cpWER, latency, lost frames, cost; real-time streaming through the real API; browser E2E with Chrome
+- [x] Baseline measured on real Deepgram: mean WER 23.8%, Hindi 100%, network drop 64% frames lost
+- [x] Language per meeting (en, en-IN, hi, hinglish → `multi` + endpointing 100); vocabulary → Deepgram keyterms (+ live `Configure`)
+- [x] Capture v2: mic and tab never mixed (ChannelMerger → 2-channel worklet), Kaiser-sinc resampler (≥75 dB alias rejection), per-source frames on a shared seq clock
+- [x] Protocol 2: tagged frames, per-source STT streams, speaker registry ("You" for the local mic), per-word speaker splits, ack + bounded replay + resume tickets, gap fill, STT reconnect epochs, diagnostics
+- [x] Echo guard for tab+mic (word-level, shared clock); refinement echo filtering at word level
+- [x] Confidence metadata (word `c`, batch `sc`, `speakerUncertain`), notes prompt markers, UI underline / "?"
+- [x] Optional consented refinement: encrypted temporary audio, Deepgram batch v2, edited lines kept, refined notes, audio always deleted
+- [x] Transcript correction API + UI; notes regenerate on request
+- [x] Frontend: language/vocabulary/refinement settings, protocol-2 socket with reconnect, multi-row interims, server labels, diagnostics, refinement banner
+- [x] After: mean WER 2.5%, Hindi 2.6%, Hinglish 12.7%, network drop 0 frames lost; legacy clients unchanged
+
+### Open
+- [ ] Apply `supabase/migrations/003_transcription_quality.sql` to the Supabase project
+- [ ] Evaluate on consented real recordings (`eval/README.md`); A/B "voice" vs "raw" mic processing on real hardware
+- [ ] Click through tab+mic in a real browser (Chrome cannot fake tab capture in automation)

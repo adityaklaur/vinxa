@@ -1,0 +1,219 @@
+{
+  "label": "ablation-no-echo-guard",
+  "pipeline": "v2",
+  "api": "http://localhost:8090",
+  "health": {
+    "ok": true,
+    "stt": "deepgram:nova-3",
+    "sttConfig": {
+      "defaultLanguage": "en",
+      "diarizeModel": "latest",
+      "endpointingMs": 300,
+      "defaultKeyterms": 0,
+      "echoGuard": false,
+      "refinement": true,
+      "resumeGraceSec": 45
+    },
+    "protocols": [
+      1,
+      2
+    ],
+    "llm": "none",
+    "db": "file",
+    "auth": "dev"
+  },
+  "refine": false,
+  "createdAt": "2026-12-04T09:33:13.861Z",
+  "results": [
+    {
+      "id": "tabmic-clean",
+      "tags": [
+        "tab+mic",
+        "source-attribution",
+        "three-speakers"
+      ],
+      "synthetic": true,
+      "meetingId": "081a2bba-5087-41e7-a539-bfddfc73c08f",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0,
+      "werCounts": {
+        "sub": 0,
+        "del": 0,
+        "ins": 0,
+        "ref": 63
+      },
+      "cer": 0,
+      "der": 0.0148,
+      "derParts": {
+        "missedMs": 260,
+        "falseAlarmMs": 0,
+        "confusionMs": 0,
+        "refSpeechMs": 17550
+      },
+      "cpWer": 0,
+      "speakersRef": 3,
+      "speakersHyp": 3,
+      "localAttribution": {
+        "localWordsRef": 30,
+        "localWordsAttributed": 30,
+        "attribution": 1,
+        "echoDuplicateWords": 0
+      },
+      "interimLagMs": {
+        "n": 23,
+        "median": 404,
+        "p95": 740
+      },
+      "finalLagMs": {
+        "n": 8,
+        "median": 914,
+        "p95": 1886
+      },
+      "framesSent": 536,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": {
+        "type": "diagnostics",
+        "sources": {
+          "mic": {
+            "framesReceived": 260,
+            "framesMissing": 0,
+            "framesDuplicate": 0,
+            "framesLate": 0,
+            "sttState": "live",
+            "sttReconnects": 0,
+            "sttLagMs": {
+              "median": 260,
+              "p95": 2264
+            }
+          },
+          "tab": {
+            "framesReceived": 260,
+            "framesMissing": 0,
+            "framesDuplicate": 0,
+            "framesLate": 0,
+            "sttState": "live",
+            "sttReconnects": 0,
+            "sttLagMs": {
+              "median": 284,
+              "p95": 2255
+            }
+          }
+        },
+        "uptimeMs": 26009
+      },
+      "stopToNotesMs": 328,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.852,
+      "hypothesis": [
+        "[0.6s] Speaker 1(tab): Can everyone hear me? Let's go over the migration plan.",
+        "[4.9s] You(mic): Yes. I can hear you.",
+        "[6.2s] You(mic): I finished the database migration script yesterday.",
+        "[9.4s] Speaker 2(tab): Great. Did you test it against the staging environment?",
+        "[13.3s] You(mic): Not yet. I will test it today and share the results.",
+        "[16.7s] Speaker 1(tab): Okay. Please also update the WebSocket documentation.",
+        "[20.8s] You(mic): Sure. I will do that by Thursday.",
+        "[23.2s] Speaker 2(tab): Thanks. That is all from my side."
+      ]
+    },
+    {
+      "id": "tabmic-echo",
+      "tags": [
+        "tab+mic",
+        "source-attribution",
+        "three-speakers",
+        "echo"
+      ],
+      "synthetic": true,
+      "meetingId": "ab23faab-18a3-45f4-98b7-fd101cce3daa",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0.5238,
+      "werCounts": {
+        "sub": 0,
+        "del": 0,
+        "ins": 33,
+        "ref": 63
+      },
+      "cer": 0.5623,
+      "der": 0.6,
+      "derParts": {
+        "missedMs": 0,
+        "falseAlarmMs": 10510,
+        "confusionMs": 20,
+        "refSpeechMs": 17550
+      },
+      "cpWer": 0.5238,
+      "speakersRef": 3,
+      "speakersHyp": 3,
+      "localAttribution": {
+        "localWordsRef": 30,
+        "localWordsAttributed": 30,
+        "attribution": 1,
+        "echoDuplicateWords": 33
+      },
+      "interimLagMs": {
+        "n": 34,
+        "median": 454,
+        "p95": 783
+      },
+      "finalLagMs": {
+        "n": 11,
+        "median": 917,
+        "p95": 1323
+      },
+      "framesSent": 536,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": {
+        "type": "diagnostics",
+        "sources": {
+          "mic": {
+            "framesReceived": 260,
+            "framesMissing": 0,
+            "framesDuplicate": 0,
+            "framesLate": 0,
+            "sttState": "live",
+            "sttReconnects": 0,
+            "sttLagMs": {
+              "median": 285,
+              "p95": 640
+            }
+          },
+          "tab": {
+            "framesReceived": 260,
+            "framesMissing": 0,
+            "framesDuplicate": 0,
+            "framesLate": 0,
+            "sttState": "live",
+            "sttReconnects": 0,
+            "sttLagMs": {
+              "median": 268,
+              "p95": 2251
+            }
+          }
+        },
+        "uptimeMs": 26008
+      },
+      "stopToNotesMs": 304,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.852,
+      "hypothesis": [
+        "[0.6s] Speaker 1(tab): Can everyone hear me? Let's go over the migration plan.",
+        "[0.9s] You(mic): Can everyone hear me? Let's go over the migration plan.",
+        "[4.8s] You(mic): Yes. I can hear you. I finished the database migration script yesterday.",
+        "[9.4s] Speaker 2(tab): Great. Did you test it against the staging environment?",
+        "[9.6s] You(mic): Great. Did you test it against the staging environment?",
+        "[13.3s] You(mic): Not yet. I will test it today and share the results.",
+        "[16.7s] Speaker 1(tab): Okay. Please also update the WebSocket documentation.",
+        "[16.9s] You(mic): Okay. Please also update the WebSocket documentation.",
+        "[20.8s] You(mic): Sure. I will do that by Thursday.",
+        "[23.2s] Speaker 2(tab): Thanks. That is all from my side.",
+        "[23.4s] You(mic): Thanks. That is all from my side."
+      ]
+    }
+  ]
+}
