@@ -1,0 +1,18 @@
+{
+  "name": "vinxa",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @vinxa/api",
+    "start:api": "npm run start -w @vinxa/api",
+    "typecheck": "npm run typecheck -w @vinxa/api",
+    "test": "npm run test -w @vinxa/api"
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  }
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<title>Meeting notes — Vinxa</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color-scheme: light dark; }
+  body { max-width: 760px; margin: 32px auto; padding: 0 16px; line-height: 1.5; }
+  .muted { opacity: .65; font-size: 14px; }
+  .ev { font-size: 12px; opacity: .6; margin-left: 6px; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main id="root"><p class="muted">Loading notes…</p></main>
+<script>
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const fmt = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+  const token = location.pathname.split("/").pop();
+  fetch(`/api/public/notes/${encodeURIComponent(token)}`).then(async (r) => {
+    const root = document.getElementById("root");
+    if (!r.ok) { root.innerHTML = "<h1>Link unavailable</h1><p>This notes link is invalid, expired or was revoked.</p>"; return; }
+    const n = await r.json();
+    const ev = (ids) => ids.map((id) => n.evidenceIndex[id]).filter(Boolean).map((e) => `<span class="ev" title="${esc(e.speaker + ': ' + e.excerpt)}">[${fmt(e.startMs)}]</span>`).join("");
+    const list = (items, render) => items.length ? `<ul>${items.map(render).join("")}</ul>` : `<p class="muted">None recorded.</p>`;
+    root.innerHTML = `
+      <h1>${esc(n.title)}</h1>
+      <p class="muted">${n.startedAt ? new Date(n.startedAt).toLocaleString() : ""}${n.durationMs ? " · " + fmt(n.durationMs) : ""} · read-only</p>
+      <h2>Summary</h2>${list(n.summary, (i) => `<li>${esc(i.text)}</li>`)}
+      <h2>Decisions</h2>${list(n.decisions, (i) => `<li>${esc(i.text)}${ev(i.evidence)}</li>`)}
+      <h2>Action items</h2>${list(n.actionItems, (a) => `<li>${esc(a.task)} — <b>${esc(a.owner ?? "Unassigned")}</b>${a.dueDate ? ", due " + esc(a.dueDate) : ""}${ev(a.evidence)}</li>`)}
+      ${n.openQuestions.length ? `<h2>Open questions</h2>${list(n.openQuestions, (i) => `<li>${esc(i.text)}${ev(i.evidence)}</li>`)}` : ""}`;
+  });
+</script>
+</body>
+</html>

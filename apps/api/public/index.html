@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vinxa — backend test harness</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color-scheme: light dark; }
+  body { max-width: 860px; margin: 24px auto; padding: 0 16px; }
+  .note { font-size: 13px; opacity: .7; }
+  fieldset { border: 1px solid #8884; border-radius: 8px; margin: 12px 0; }
+  button { font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+  #rec { background: #d33; color: #fff; border: 0; }
+  #transcript { border: 1px solid #8884; border-radius: 8px; padding: 8px; height: 320px; overflow: auto; font-size: 15px; }
+  .line { display: grid; grid-template-columns: 54px 92px 1fr; gap: 8px; padding: 2px 0; }
+  .t { opacity: .6; font-variant-numeric: tabular-nums; }
+  .interim { opacity: .55; font-style: italic; }
+  .meter { display: inline-block; width: 120px; height: 10px; background: #8883; border-radius: 5px; vertical-align: middle; }
+  .meter > i { display: block; height: 100%; width: 0; background: #2a2; border-radius: 5px; }
+  .dot { color: #d33; }
+  pre { white-space: pre-wrap; background: #8881; padding: 12px; border-radius: 8px; }
+  .err { color: #d33; }
+</style>
+</head>
+<body>
+<h1>Vinxa — backend test harness</h1>
+<p class="note">Not the product UI: a plain page for testing capture → streaming → notes → sharing against this API. <span id="health"></span></p>
+
+<fieldset>
+  <legend>New meeting</legend>
+  <label>Title <input id="title" value="Pricing sync" /></label>
+  <label><input type="radio" name="src" value="mic" checked /> Microphone</label>
+  <label><input type="radio" name="src" value="tab" /> Shared tab</label>
+  <label><input type="radio" name="src" value="tab+mic" /> Tab + mic</label>
+  <br /><label><input type="checkbox" id="consent" /> Everyone on this call knows it is being recorded and transcribed.</label>
+  <p><button id="rec">● Record</button> <button id="stop" disabled>■ Stop</button> <button id="hl" disabled>★ Highlight</button></p>
+  <div>Status: <b id="phase">idle</b> <span id="dot"></span> <span id="timer">00:00</span> · Level <span class="meter"><i id="lvl"></i></span> · STT <span id="stt">–</span> · lines <span id="count">0</span></div>
+  <div id="error" class="err"></div>
+</fieldset>
+
+<div id="transcript" aria-live="polite"></div>
+
+<h2>Notes</h2>
+<p><button id="share" disabled>Create share link</button> <button id="retry" disabled>Retry notes</button> <span id="shareOut"></span></p>
+<pre id="notes">—</pre>
+
+<script type="module">
+  import { VinxaApi, VinxaRecording, formatOffset } from "/audio-kit/vinxa-audio-kit.js";
+  const $ = (id) => document.getElementById(id);
+  const api = new VinxaApi({ apiUrl: location.origin });
+  const rec = new VinxaRecording(api, "/audio-kit/pcm-worklet.js");
+
+  fetch("/health").then((r) => r.json()).then((h) => ($("health").textContent = `Server: stt=${h.stt}, llm=${h.llm}, db=${h.db}, auth=${h.auth}`));
+
+  let shown = 0;
+  rec.subscribe((s) => {
+    $("phase").textContent = s.phase;
+    $("dot").textContent = s.phase === "recording" ? "● REC" : "";
+    $("dot").className = "dot";
+    $("timer").textContent = formatOffset(s.elapsedMs);
+    $("lvl").style.width = Math.round(s.level * 100) + "%";
+    $("stt").textContent = s.sttProvider ?? "–";
+    $("count").textContent = s.finalCount;
+    $("error").textContent = s.error ? `${s.error.code}: ${s.error.message}` : "";
+    $("rec").disabled = ["starting", "recording", "stopping", "processing"].includes(s.phase);
+    $("stop").disabled = $("hl").disabled = s.phase !== "recording";
+    const box = $("transcript");
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    box.innerHTML = s.lines
+      .map((l) => `<div class="line ${l.final ? "" : "interim"}"><span class="t">${formatOffset(l.startMs)}</span><b>${esc(l.speaker)}</b><span>${esc(l.text)}</span></div>`)
+      .join("");
+    if (nearBottom) box.scrollTop = box.scrollHeight;
+    if ((s.phase === "ready" || s.phase === "notes_failed") && s.meetingId && shown !== s.meetingId) {
+      shown = s.meetingId;
+      loadNotes(s.meetingId);
+    }
+  });
+
+  $("rec").onclick = () => {
+    if (!$("consent").checked) return alert("Confirm recording consent first.");
+    const source = document.querySelector("input[name=src]:checked").value;
+    $("notes").textContent = "—";
+    $("shareOut").textContent = "";
+    rec.start({ title: $("title").value, source, consentConfirmed: true });
+  };
+  $("stop").onclick = () => rec.stop();
+  $("hl").onclick = () => rec.highlight();
+
+  async function loadNotes(id) {
+    const d = await api.getMeeting(id);
+    $("share").disabled = !(d.notes && (d.notes.status === "ready" || d.notes.status === "empty"));
+    $("retry").disabled = false;
+    $("notes").textContent = d.notes?.status === "failed" ? `Notes failed: ${d.notes.error}` : await api.markdown(id);
+  }
+  $("share").onclick = async () => {
+    const s = await api.share(rec.snapshot.meetingId);
+    const url = location.origin + s.url;
+    $("shareOut").innerHTML = `<a href="${url}" target="_blank">${url}</a>`;
+  };
+  $("retry").onclick = async () => {
+    $("notes").textContent = "Regenerating…";
+    await api.retryNotes(rec.snapshot.meetingId).catch(() => {});
+    loadNotes(rec.snapshot.meetingId);
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+</script>
+</body>
+</html>
