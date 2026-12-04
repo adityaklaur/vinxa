@@ -15,11 +15,13 @@ import { useMeetingSocket } from "@/hooks/useMeetingSocket";
 import { useMeetingStatus } from "@/hooks/useMeetingStatus";
 import { useTranscript } from "@/hooks/useTranscript";
 import { api, appConfig, mockApi } from "@/lib/api";
-import { beginCapture } from "@/lib/audio/captureSession";
+import { beginCapture, captureClockMs, captureStats } from "@/lib/audio/captureSession";
+import { sourcesFor, type MicProcessing } from "@/lib/audio/recorder";
 import { formatDateTime } from "@/lib/format";
 import type {
   MeetingDetail,
   MeetingNotes,
+  RefinementState,
   ServerEvent,
   SourceMode,
 } from "@/lib/types";
@@ -44,10 +46,11 @@ interface SessionConfig {
   source: "mic" | "tab";
   includeMic: boolean;
   title: string;
+  micProcessing: MicProcessing;
 }
 
 function readSessionConfig(): SessionConfig {
-  const fallback: SessionConfig = { source: "mic", includeMic: false, title: "" };
+  const fallback: SessionConfig = { source: "mic", includeMic: false, title: "", micProcessing: "voice" };
   try {
     const raw = window.sessionStorage.getItem(SESSION_KEY);
     if (!raw) return fallback;
@@ -56,6 +59,7 @@ function readSessionConfig(): SessionConfig {
       source: parsed.source === "tab" ? "tab" : "mic",
       includeMic: parsed.includeMic === true,
       title: typeof parsed.title === "string" ? parsed.title : "",
+      micProcessing: parsed.micProcessing === "raw" ? "raw" : "voice",
     };
   } catch {
     return fallback;
@@ -82,13 +86,16 @@ export default function MeetingPage() {
   const [shareCreating, setShareCreating] = useState(false);
   const [shareLinkId, setShareLinkId] = useState<string | null>(null);
   const [sourceMode, setSourceMode] = useState<SourceMode>("mic");
+  const [micProcessing, setMicProcessing] = useState<MicProcessing>("voice");
+  const [notesStale, setNotesStale] = useState(false);
+  const [refinement, setRefinement] = useState<RefinementState | null>(null);
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   const machine = useMeetingStatus("created");
   const transcript = useTranscript();
   const capture = useAudioCapture();
 
   const startedAtRef = useRef<number | null>(null);
-  const frameSeqRef = useRef(0);
   const stopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flowStartedRef = useRef(false);
@@ -103,6 +110,7 @@ export default function MeetingPage() {
         const detail = await api.getMeeting(meetingId);
         if (detail.notesStatus === "ready" && detail.notes) {
           setNotes(detail.notes);
+          setRefinement(detail.refinement ?? null);
           machine.transition("ready");
           return;
         }
@@ -149,10 +157,7 @@ export default function MeetingPage() {
         capture
           .start(
             sourceMode,
-            (pcm) => {
-              frameSeqRef.current += 1;
-              socketRef.current?.sendFrame(pcm);
-            },
+            (frame) => socketRef.current?.sendFrame(frame),
             () => {
               // The audio source ended mid-recording (tab closed, device
               // unplugged). Stop cleanly instead of recording silence.
@@ -188,6 +193,8 @@ export default function MeetingPage() {
             const detail = await api.getMeeting(meetingId);
             if (detail.notes) {
               setNotes(detail.notes);
+              setRefinement(detail.refinement ?? null);
+              transcript.loadSegments(detail.segments);
               machine.transition("ready");
             }
           } catch {
@@ -225,7 +232,7 @@ export default function MeetingPage() {
     // Flush the last partial audio frame to the socket BEFORE sending stop,
     // so the final words are not lost (blueprint section 06).
     await capture.stop();
-    socketRef.current.sendStop(frameSeqRef.current);
+    await socketRef.current.sendStop();
     // Safety net: if the gateway never confirms the drain, proceed anyway
     // after 6 s — the transcript so far is already finalized.
     stopTimeoutRef.current = setTimeout(() => {
@@ -247,6 +254,7 @@ export default function MeetingPage() {
       const mode: SourceMode =
         config.source === "tab" ? (config.includeMic ? "tab+mic" : "tab") : "mic";
       setSourceMode(mode);
+      setMicProcessing(config.micProcessing);
 
       try {
         const detail = await api.getMeeting(meetingId);
@@ -256,6 +264,7 @@ export default function MeetingPage() {
           transcript.loadSegments(detail.segments);
           transcript.loadHighlights(detail.highlights ?? []);
           setNotes(detail.notes);
+          setRefinement(detail.refinement ?? null);
           machine.reset(detail.status === "ready" ? "ready" : "notes_failed");
           setPhase("review");
           return;
@@ -273,13 +282,10 @@ export default function MeetingPage() {
         }
         setPhase("live");
         machine.transition("connecting");
-        if (appConfig.isDemoMode) {
-          socketRef.current.connect(meetingId);
-        } else {
-          const { ticket } = await api.getTicket(meetingId);
-          if (cancelled) return;
-          socketRef.current.connect(meetingId, ticket);
-        }
+        if (cancelled) return;
+        socketRef.current.connect(meetingId, sourcesFor(mode), (resume) =>
+          api.getTicket(meetingId, resume).then((t) => t.ticket),
+        );
       } catch (err) {
         if (cancelled) return;
         setLoadError(
@@ -302,6 +308,47 @@ export default function MeetingPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meetingId]);
 
+  /* ------------------------- post-meeting refinement ------------------------- */
+
+  // Preliminary notes are shown immediately. If the owner opted into refinement,
+  // poll until the high-accuracy transcript replaces the live one, then reload
+  // the transcript and the regenerated ("refined") notes. Corrections made in
+  // the meantime are kept by the server.
+  useEffect(() => {
+    if (!refinement || !["pending", "running"].includes(refinement.status)) return;
+    if (machine.status !== "ready" && phase !== "review") return;
+    const t = setTimeout(async () => {
+      try {
+        const detail = await api.getMeeting(meetingId);
+        setRefinement(detail.refinement ?? null);
+        if (detail.refinement?.status === "done") {
+          transcript.loadSegments(detail.segments);
+          if (detail.notes) setNotes(detail.notes);
+        }
+      } catch {
+        // try again on the next tick
+      }
+    }, 3000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refinement, machine.status, phase, meetingId]);
+
+  /* ------------------------- capture diagnostics ------------------------- */
+
+  // Every 5 s while recording: send capture health (levels and counts only —
+  // never audio or text) so the server log can explain a bad transcript.
+  useEffect(() => {
+    if (machine.status !== "recording" || appConfig.isDemoMode) return;
+    const t = setInterval(() => {
+      const c = captureStats();
+      socketRef.current.sendDiagnostics({
+        sampleRate: c?.sampleRate,
+        bufferedFrames: socketRef.current.stats.queued,
+      });
+    }, 5000);
+    return () => clearInterval(t);
+  }, [machine.status]);
+
   /* ------------------------- elapsed timer ------------------------- */
 
   useEffect(() => {
@@ -318,22 +365,14 @@ export default function MeetingPage() {
 
   const retryRecording = () => {
     // Re-start capture inside this click so the tab picker is allowed.
-    if (!appConfig.isDemoMode) beginCapture(sourceMode).catch(() => undefined);
+    if (!appConfig.isDemoMode) beginCapture(sourceMode, micProcessing).catch(() => undefined);
     setCaptureError(null);
     setSocketError(null);
     machine.reset("created");
     machine.transition("connecting");
-    if (appConfig.isDemoMode) {
-      socketRef.current.connect(meetingId);
-    } else {
-      void api
-        .getTicket(meetingId)
-        .then(({ ticket }) => socketRef.current.connect(meetingId, ticket))
-        .catch((err: unknown) => {
-          setSocketError(err instanceof Error ? err.message : "Could not reconnect.");
-          machine.transition("failed");
-        });
-    }
+    socketRef.current.connect(meetingId, sourcesFor(sourceMode), (resume) =>
+      api.getTicket(meetingId, resume).then((t) => t.ticket),
+    );
   };
 
   const retryNotes = async () => {
@@ -342,6 +381,7 @@ export default function MeetingPage() {
     try {
       const fresh = await api.retryNotes(meetingId);
       setNotes(fresh);
+      setNotesStale(false);
       machine.transition("ready");
     } catch {
       machine.transition("notes_failed");
@@ -368,8 +408,18 @@ export default function MeetingPage() {
     setTimeout(() => setEvidenceTargetId(null), 3000);
   };
 
+  /** Correct a transcript line (review mode). Notes are regenerated on request, never silently. */
+  const handleCorrect = async (segmentId: string, change: { text?: string; speaker?: string }) => {
+    const { segment, notesStale: stale } = await api.correctSegment(meetingId, segmentId, change);
+    transcript.updateSegment(segment);
+    if (stale) setNotesStale(true);
+  };
+
   const handleHighlight = () => {
-    const offset = startedAtRef.current !== null ? Date.now() - startedAtRef.current : elapsedMs;
+    // The capture clock is the transcript's clock; wall-clock time drifts from it
+    // when the audio thread stalls or the tab is throttled.
+    const clock = captureClockMs();
+    const offset = clock > 0 ? clock : startedAtRef.current !== null ? Date.now() - startedAtRef.current : elapsedMs;
     transcript.addHighlight(offset);
     socketRef.current.sendHighlight(offset);
   };
@@ -509,8 +559,36 @@ export default function MeetingPage() {
                     : socket.status === "degraded"
                       ? "Unstable"
                       : "Connecting…"}{" "}
-                | Finalized lines: {transcript.finalizedCount}
+                | Finalized lines: {transcript.finalizedCount}{" "}
+                {!appConfig.isDemoMode && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDiagnostics((v) => !v)}
+                    className="ml-1 underline decoration-dotted underline-offset-2 hover:text-brand"
+                  >
+                    {showDiagnostics ? "Hide details" : "Details"}
+                  </button>
+                )}
               </p>
+              {showDiagnostics && (
+                <div className="mt-2 rounded-xl bg-slate-50 px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  <div>
+                    client: queued {socket.stats.queued} · awaiting ack {socket.stats.unacked} · dropped{" "}
+                    {socket.droppedFrames} · reconnects {socket.stats.reconnects}
+                    {captureStats() ? ` · ${captureStats()!.sampleRate} Hz · audio glitches ${captureStats()!.glitches}` : ""}
+                  </div>
+                  {Object.entries(socket.diagnostics ?? {}).map(([src, d]) =>
+                    d ? (
+                      <div key={src}>
+                        {src}: level {Math.round((capture.levels[src as "mic" | "tab"] ?? 0) * 100)}% · stt {d.sttState}
+                        {d.sttReconnects ? ` (${d.sttReconnects} reconnects)` : ""} · frames {d.framesReceived} · missing{" "}
+                        {d.framesMissing} · dup {d.framesDuplicate} · lag p50/p95 {d.sttLagMs.median ?? "–"}/{d.sttLagMs.p95 ?? "–"} ms
+                        {d.echoSuppressedWords ? ` · echo words removed ${d.echoSuppressedWords}` : ""}
+                      </div>
+                    ) : null,
+                  )}
+                </div>
+              )}
             </div>
           </section>
         )}
@@ -533,6 +611,38 @@ export default function MeetingPage() {
               onShare={openShare}
             />
 
+            {refinement && refinement.status !== "disabled" && (
+              <div
+                role="status"
+                className={`rounded-2xl px-4 py-3 text-sm ${
+                  refinement.status === "failed"
+                    ? "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300"
+                    : "bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-300"
+                }`}
+              >
+                {refinement.status === "pending" || refinement.status === "running" ? (
+                  <>Preliminary notes. A higher-accuracy transcript is being prepared — refined notes will replace these automatically.</>
+                ) : refinement.status === "done" ? (
+                  <>Refined transcript and notes. The retained audio has been deleted.</>
+                ) : (
+                  <>Refinement did not complete ({refinement.error ?? "unknown error"}). Notes are from the live transcript; the retained audio has been deleted.</>
+                )}
+              </div>
+            )}
+
+            {notesStale && machine.status === "ready" && (
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                <span>You corrected the transcript. The notes were generated before that.</span>
+                <button
+                  type="button"
+                  onClick={() => void retryNotes()}
+                  className="shrink-0 rounded-full bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+                >
+                  Regenerate notes
+                </button>
+              </div>
+            )}
+
             {transcript.segments.length > 0 && (
               <div>
                 <h2 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">
@@ -540,11 +650,13 @@ export default function MeetingPage() {
                 </h2>
                 <TranscriptPanel
                   segments={transcript.segments}
-                  interim={null}
+                  interim={[]}
                   highlights={transcript.highlights}
                   evidenceTargetId={evidenceTargetId}
                   onHighlight={() => undefined}
                   highlightDisabled
+                  title="Transcript — hover a line to correct it"
+                  onCorrect={machine.status === "ready" || machine.status === "notes_failed" ? handleCorrect : undefined}
                 />
               </div>
             )}

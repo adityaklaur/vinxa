@@ -15,11 +15,14 @@ import type { Highlight, InterimLine, TranscriptSegment } from "@/lib/types";
 
 export interface TranscriptPanelProps {
   segments: TranscriptSegment[];
-  interim: InterimLine | null;
+  interim: InterimLine[];
   highlights: Highlight[];
   evidenceTargetId: string | null;
   onHighlight: () => void;
   highlightDisabled?: boolean;
+  title?: string;
+  /** Review mode: correct a line's text or speaker. */
+  onCorrect?: (segmentId: string, change: { text?: string; speaker?: string }) => Promise<void>;
 }
 
 export function TranscriptPanel({
@@ -29,6 +32,8 @@ export function TranscriptPanel({
   evidenceTargetId,
   onHighlight,
   highlightDisabled = false,
+  title = "Live transcript",
+  onCorrect,
 }: TranscriptPanelProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
@@ -58,6 +63,11 @@ export function TranscriptPanel({
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [evidenceTargetId]);
 
+  const multiSource = new Set(segments.map((s) => s.source).filter(Boolean)).size > 1;
+  const speakerOptions = Array.from(
+    new Set(segments.map((s) => s.label).filter((l): l is string => !!l && l !== "Unknown" && l !== "Pending")),
+  ).sort();
+
   const isHighlighted = (segment: TranscriptSegment): boolean =>
     highlights.some(
       (h) => h.offsetMs >= segment.startMs && h.offsetMs <= segment.endMs,
@@ -67,7 +77,7 @@ export function TranscriptPanel({
     <div className="flex flex-col">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          Live transcript
+          {title}
         </h2>
         <button
           type="button"
@@ -86,31 +96,39 @@ export function TranscriptPanel({
         aria-live="polite"
         aria-label="Live transcript"
       >
-        {segments.length === 0 && !interim && (
+        {segments.length === 0 && interim.length === 0 && (
           <p className="px-3 py-8 text-center text-sm text-slate-400 dark:text-slate-500">
             Speak to see the transcript appear here, word by word.
           </p>
         )}
         {segments.map((segment) => (
           <TranscriptLine
-            key={segment.id}
+            key={`${segment.id}:${segment.text.length}:${segment.label ?? ""}`}
             segment={segment}
             highlighted={isHighlighted(segment)}
             flash={evidenceTargetId === segment.id}
+            showSource={multiSource}
+            speakerOptions={speakerOptions}
+            onCorrect={onCorrect}
           />
         ))}
-        {interim && (
+        {interim.map((row) => (
           <TranscriptLine
+            key={row.segmentId}
             segment={{
-              id: interim.segmentId,
-              startMs: interim.startMs,
-              endMs: interim.startMs,
-              speaker: interim.speaker,
-              text: interim.text,
+              id: row.segmentId,
+              startMs: row.startMs,
+              endMs: row.startMs,
+              speaker: row.speaker,
+              text: row.text,
+              label: row.label,
+              source: row.source,
+              words: row.words,
             }}
             isInterim
+            showSource={multiSource}
           />
-        )}
+        ))}
       </div>
 
       {showJump && (

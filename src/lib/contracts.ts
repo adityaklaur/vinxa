@@ -20,12 +20,27 @@ export const meetingStatusSchema = z.enum([
   "interrupted",
 ]);
 
+export const audioSourceSchema = z.enum(["mic", "tab"]);
+
+export const wordSchema = z.object({
+  w: z.string(),
+  s: z.number(),
+  e: z.number(),
+  c: z.number().nullable(),
+  sc: z.number().nullable().optional(),
+});
+
 export const segmentSchema = z.object({
   id: z.string(),
   startMs: z.number().int().nonnegative(),
   endMs: z.number().int().nonnegative(),
   speaker: z.number().int().nullable(),
   text: z.string(),
+  label: z.string().optional(),
+  source: audioSourceSchema.optional(),
+  words: z.array(wordSchema).optional(),
+  confidence: z.number().nullable().optional(),
+  speakerUncertain: z.boolean().optional(),
 });
 
 export const notesItemSchema = z.object({
@@ -69,6 +84,10 @@ export const createMeetingRequestSchema = z.object({
   title: z.string().min(1).max(200),
   sourceMode: sourceModeSchema,
   consentConfirmed: z.literal(true),
+  language: z.enum(["en", "en-IN", "hi", "hinglish"]).optional(),
+  vocabulary: z.array(z.string().trim().min(1).max(60).regex(/^[^,;\n\r]+$/)).max(100).optional(),
+  localSpeakerMode: z.enum(["single", "diarize"]).optional(),
+  refinement: z.object({ enabled: z.boolean(), retainAudioConsent: z.boolean() }).optional(),
 });
 
 export const createMeetingResponseSchema = z.object({
@@ -95,8 +114,21 @@ export const publicNotesSchema = z.object({
 });
 
 /** Gateway → browser events (blueprint section 05). */
+const seqMapSchema = z.object({ mic: z.number().int().optional(), tab: z.number().int().optional() });
+
+const diagnosticsSchema = z.object({
+  framesReceived: z.number(),
+  framesMissing: z.number(),
+  framesDuplicate: z.number(),
+  framesLate: z.number(),
+  sttState: z.string(),
+  sttReconnects: z.number(),
+  sttLagMs: z.object({ median: z.number().nullable(), p95: z.number().nullable() }),
+  echoSuppressedWords: z.number().optional(),
+});
+
 export const serverEventSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("ready") }),
+  z.object({ type: z.literal("ready"), protocol: z.number().optional(), resumeFrom: seqMapSchema.optional() }),
   z.object({
     type: z.literal("transcript"),
     kind: z.enum(["interim", "final"]),
@@ -106,7 +138,30 @@ export const serverEventSchema = z.discriminatedUnion("type", [
     speaker: z.number().int().nullable(),
     text: z.string(),
     revision: z.number().int().optional(),
+    label: z.string().optional(),
+    source: audioSourceSchema.optional(),
+    words: z.array(wordSchema).optional(),
+    confidence: z.number().nullable().optional(),
+    speakerUncertain: z.boolean().optional(),
   }),
+  z.object({
+    type: z.literal("interim"),
+    source: audioSourceSchema,
+    segments: z.array(
+      z.object({
+        segmentId: z.string(),
+        startMs: z.number(),
+        speaker: z.number().int().nullable(),
+        text: z.string(),
+        label: z.string().optional(),
+        source: audioSourceSchema.optional(),
+        words: z.array(wordSchema).optional(),
+      }),
+    ),
+  }),
+  z.object({ type: z.literal("ack"), seq: seqMapSchema }),
+  z.object({ type: z.literal("stream.status"), source: audioSourceSchema, state: z.string(), detail: z.string().optional() }),
+  z.object({ type: z.literal("diagnostics"), sources: z.object({ mic: diagnosticsSchema.optional(), tab: diagnosticsSchema.optional() }) }),
   z.object({
     type: z.literal("status"),
     status: z.string(),
@@ -136,6 +191,9 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
     meetingId: z.string(),
     codec: z.literal("linear16"),
     sampleRate: z.literal(16000),
+    protocol: z.literal(2).optional(),
+    sources: z.array(audioSourceSchema).optional(),
+    resume: z.boolean().optional(),
   }),
   z.object({ type: z.literal("stop"), lastFrameSeq: z.number().int() }),
   z.object({ type: z.literal("highlight"), offsetMs: z.number().int(), label: z.string().optional() }),

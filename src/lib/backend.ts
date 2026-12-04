@@ -4,10 +4,13 @@ import type {
   MeetingNotes,
   MeetingStatus,
   PublicNotes,
+  RefinementState,
   ShareLink,
   SourceMode,
   TranscriptSegment,
   Highlight,
+  Word,
+  AudioSource,
 } from "./types";
 
 /**
@@ -27,6 +30,9 @@ export interface WireMeeting {
   transcriptVersion: number;
   incomplete: boolean;
   createdAt: string;
+  language?: string;
+  vocabulary?: string[];
+  refinement?: RefinementState;
 }
 export interface WireSegment {
   id: string;
@@ -35,6 +41,12 @@ export interface WireSegment {
   speaker: string;
   speakerId: number | null;
   text: string;
+  source?: AudioSource;
+  words?: Word[];
+  confidence?: number | null;
+  speakerUncertain?: boolean;
+  edited?: boolean;
+  origin?: "live" | "refined";
 }
 interface WireItem {
   text: string;
@@ -105,9 +117,13 @@ export function toMeeting(m: WireMeeting): Meeting {
     transcriptVersion: m.transcriptVersion,
     incomplete: m.incomplete,
     durationMs: durationOf(m),
+    language: m.language,
+    vocabulary: m.vocabulary,
+    refinement: m.refinement,
   };
 }
 
+/** Server labels ("Speaker 2", "You", "Unknown") are kept as-is — they are what corrections refer to. */
 export function toSegment(s: WireSegment): TranscriptSegment {
   return {
     id: s.id,
@@ -115,6 +131,13 @@ export function toSegment(s: WireSegment): TranscriptSegment {
     endMs: s.endMs,
     speaker: s.speakerId ?? speakerIdFromLabel(s.speaker),
     text: s.text,
+    label: s.speaker,
+    source: s.source,
+    words: s.words,
+    confidence: s.confidence,
+    speakerUncertain: s.speakerUncertain,
+    edited: s.edited,
+    origin: s.origin,
   };
 }
 
@@ -172,6 +195,7 @@ export function toPublicNotes(p: WirePublicNotes): PublicNotes {
         startMs: e.startMs,
         endMs: e.startMs,
         speaker: speakerIdFromLabel(e.speaker),
+        label: e.speaker,
         text: e.excerpt,
       }))
       .sort((a, b) => a.startMs - b.startMs),

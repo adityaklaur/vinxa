@@ -36,10 +36,22 @@ export function ConnectionBanner({ socketStatus, droppedFrames, lastError }: Con
     );
   }
 
+  if (socketStatus === "reconnecting") {
+    return (
+      <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+        <strong>Reconnecting…</strong> Keep this tab open — audio is buffered (up to 30 s) and sent as soon as the
+        connection is back, so nothing is lost.
+      </div>
+    );
+  }
+
   if (socketStatus === "degraded") {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-        <strong>Unstable connection</strong> — {droppedFrames} audio {droppedFrames === 1 ? "frame" : "frames"} dropped. The transcript may have small gaps.
+        <strong>Slow connection</strong> —{" "}
+        {droppedFrames > 0
+          ? `${droppedFrames} audio ${droppedFrames === 1 ? "frame" : "frames"} could not be sent in time. The transcript may have small gaps.`
+          : "audio is queued and catching up. Live text may lag."}
       </div>
     );
   }
