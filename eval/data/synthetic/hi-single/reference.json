@@ -1,0 +1,52 @@
+{
+  "id": "hi-single",
+  "synthetic": true,
+  "generator": "macOS say (TTS) — not real human speech",
+  "description": "Single speaker, Hindi (Devanagari reference), microphone",
+  "tags": [
+    "hindi",
+    "single-speaker",
+    "mic-only"
+  ],
+  "language": "hi",
+  "sourceMode": "mic",
+  "keyterms": [],
+  "sampleRate": 48000,
+  "durationMs": 16797,
+  "sources": {
+    "mic": "mic.wav"
+  },
+  "echo": null,
+  "noise": null,
+  "network": null,
+  "turns": [
+    {
+      "speaker": "Lekha",
+      "source": "mic",
+      "startMs": 800,
+      "endMs": 4302,
+      "text": "आज की बैठक में हम नए उत्पाद की योजना पर बात करेंगे।"
+    },
+    {
+      "speaker": "Lekha",
+      "source": "mic",
+      "startMs": 5002,
+      "endMs": 8362,
+      "text": "सबसे पहले हमें ग्राहकों की प्रतिक्रिया को समझना होगा।"
+    },
+    {
+      "speaker": "Lekha",
+      "source": "mic",
+      "startMs": 9062,
+      "endMs": 11826,
+      "text": "उसके बाद हम अगले महीने के लक्ष्य तय करेंगे।"
+    },
+    {
+      "speaker": "Lekha",
+      "source": "mic",
+      "startMs": 12526,
+      "endMs": 15297,
+      "text": "सभी लोग अपनी रिपोर्ट शुक्रवार तक भेज दें।"
+    }
+  ]
+}

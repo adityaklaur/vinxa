@@ -1,0 +1,610 @@
+{
+  "label": "baseline",
+  "pipeline": "legacy",
+  "api": "http://localhost:8090",
+  "health": {
+    "ok": true,
+    "stt": "deepgram:nova-3",
+    "llm": "none",
+    "db": "file",
+    "auth": "dev"
+  },
+  "refine": false,
+  "createdAt": "2026-12-04T08:56:51.140Z",
+  "results": [
+    {
+      "id": "4spk-rapid",
+      "tags": [
+        "multi-speaker",
+        "rapid-turns",
+        "short-responses",
+        "long-pause",
+        "tab-only"
+      ],
+      "synthetic": true,
+      "meetingId": "4e1d8c6b-d830-4b99-98b3-f2f5d673b9bc",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0,
+      "werCounts": {
+        "sub": 0,
+        "del": 0,
+        "ins": 0,
+        "ref": 48
+      },
+      "cer": 0,
+      "der": 0.0713,
+      "derParts": {
+        "missedMs": 680,
+        "falseAlarmMs": 0,
+        "confusionMs": 240,
+        "refSpeechMs": 12910
+      },
+      "cpWer": 0.1042,
+      "speakersRef": 4,
+      "speakersHyp": 4,
+      "localAttribution": null,
+      "interimLagMs": {
+        "n": 24,
+        "median": 535,
+        "p95": 829
+      },
+      "finalLagMs": {
+        "n": 11,
+        "median": 1944,
+        "p95": 2742
+      },
+      "framesSent": 256,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": null,
+      "stopToNotesMs": 314,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.408,
+      "hypothesis": [
+        "[0.8s] Speaker 1: Let's start. Is the deployment ready for Monday?",
+        "[4.0s] Speaker 2: Almost. The load tests passed this morning.",
+        "[7.0s] Speaker 1: Yes.",
+        "[7.7s] Speaker 1: Okay. And the security review?",
+        "[10.3s] Speaker 3: I finished it yesterday.",
+        "[11.8s] Speaker 3: A few small issues are still",
+        "[13.6s] Speaker 2: open. Okay.",
+        "[18.6s] Speaker 4: I can fix both issues today.",
+        "[20.9s] Speaker 1: Great.",
+        "[21.5s] Speaker 1: Then we go ahead with",
+        "[22.7s] Speaker 3: Monday. Sounds good."
+      ]
+    },
+    {
+      "id": "en-in-tech",
+      "tags": [
+        "indian-english",
+        "two-speakers",
+        "similar-voices",
+        "technical",
+        "mic-only"
+      ],
+      "synthetic": true,
+      "meetingId": "2496231c-162b-4cf9-91fe-6c33449b679c",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0.0633,
+      "werCounts": {
+        "sub": 3,
+        "del": 0,
+        "ins": 2,
+        "ref": 79
+      },
+      "cer": 0.0197,
+      "der": 0.501,
+      "derParts": {
+        "missedMs": 440,
+        "falseAlarmMs": 0,
+        "confusionMs": 11560,
+        "refSpeechMs": 23950
+      },
+      "cpWer": 0.962,
+      "speakersRef": 2,
+      "speakersHyp": 1,
+      "localAttribution": null,
+      "interimLagMs": {
+        "n": 30,
+        "median": 487,
+        "p95": 804
+      },
+      "finalLagMs": {
+        "n": 9,
+        "median": 940,
+        "p95": 2264
+      },
+      "framesSent": 335,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": null,
+      "stopToNotesMs": 388,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.408,
+      "hypothesis": [
+        "[0.6s] Speaker 1: Okay, team. Let's review the Winxas sprint.",
+        "[3.7s] Speaker 1: Did the Deepgram integration go live yesterday?",
+        "[7.0s] Speaker 1: Yes. It is live. But the audio outlet was dropping",
+        "[10.1s] Speaker 1: frames when the WebSocket buffer filled up.",
+        "[12.8s] Speaker 1: Okay. Can you add a fix and raise a Jira ticket for it?",
+        "[17.0s] Speaker 1: Sure. I will raise the ticket and also update the super base schema.",
+        "[21.7s] Speaker 1: Great. What about the Gemini summary prompt?",
+        "[25.1s] Speaker 1: Priya is rewriting it in TypeScript. She will share it on Azure DevOps by Friday.",
+        "[30.3s] Speaker 1: Perfect. Thanks."
+      ]
+    },
+    {
+      "id": "en-single",
+      "tags": [
+        "single-speaker",
+        "english",
+        "technical",
+        "mic-only"
+      ],
+      "synthetic": true,
+      "meetingId": "51f23320-76f6-4c16-8d39-74daa460031f",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0.0351,
+      "werCounts": {
+        "sub": 1,
+        "del": 0,
+        "ins": 1,
+        "ref": 57
+      },
+      "cer": 0,
+      "der": 0.0419,
+      "derParts": {
+        "missedMs": 700,
+        "falseAlarmMs": 0,
+        "confusionMs": 0,
+        "refSpeechMs": 16710
+      },
+      "cpWer": 0.0351,
+      "speakersRef": 1,
+      "speakersHyp": 1,
+      "localAttribution": null,
+      "interimLagMs": {
+        "n": 19,
+        "median": 471,
+        "p95": 635
+      },
+      "finalLagMs": {
+        "n": 6,
+        "median": 1104,
+        "p95": 2643
+      },
+      "framesSent": 232,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": null,
+      "stopToNotesMs": 375,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.408,
+      "hypothesis": [
+        "[0.7s] Speaker 1: Today I want to walk through the release plan for the transcription service.",
+        "[5.1s] Speaker 1: We moved the audio pipeline to an audio worklet.",
+        "[8.1s] Speaker 1: And we stream raw PCM audio over a WebSocket.",
+        "[11.7s] Speaker 1: The API is written in TypeScript and the data lives in Supabase.",
+        "[16.0s] Speaker 1: Next week we will connect Jira and Azure DevOps.",
+        "[19.0s] Speaker 1: So action items become tickets automatically."
+      ]
+    },
+    {
+      "id": "hi-single",
+      "tags": [
+        "hindi",
+        "single-speaker",
+        "mic-only"
+      ],
+      "synthetic": true,
+      "meetingId": "c10e3a17-269b-4229-b7cf-1bf440032d82",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 1,
+      "werCounts": {
+        "sub": 1,
+        "del": 37,
+        "ins": 0,
+        "ref": 38
+      },
+      "cer": 1,
+      "der": 1.0154,
+      "derParts": {
+        "missedMs": 10360,
+        "falseAlarmMs": 160,
+        "confusionMs": 0,
+        "refSpeechMs": 10360
+      },
+      "cpWer": 1,
+      "speakersRef": 1,
+      "speakersHyp": 1,
+      "localAttribution": null,
+      "interimLagMs": {
+        "n": 3,
+        "median": 769,
+        "p95": 1083
+      },
+      "finalLagMs": {
+        "n": 1,
+        "median": 1129,
+        "p95": 1129
+      },
+      "framesSent": 168,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": null,
+      "stopToNotesMs": 302,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.408,
+      "hypothesis": [
+        "[15.8s] Speaker 1: Report"
+      ]
+    },
+    {
+      "id": "hinglish-2spk",
+      "tags": [
+        "hinglish",
+        "code-switching",
+        "two-speakers",
+        "mic-only"
+      ],
+      "synthetic": true,
+      "meetingId": "f07c3f75-f601-4beb-bbcd-39382daecebd",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0.5091,
+      "werCounts": {
+        "sub": 2,
+        "del": 25,
+        "ins": 1,
+        "ref": 55
+      },
+      "cer": 0.3432,
+      "der": 0.2366,
+      "derParts": {
+        "missedMs": 3760,
+        "falseAlarmMs": 0,
+        "confusionMs": 0,
+        "refSpeechMs": 15890
+      },
+      "cpWer": 0.5091,
+      "speakersRef": 2,
+      "speakersHyp": 2,
+      "localAttribution": null,
+      "interimLagMs": {
+        "n": 16,
+        "median": 496,
+        "p95": 1762
+      },
+      "finalLagMs": {
+        "n": 6,
+        "median": 1290,
+        "p95": 2716
+      },
+      "framesSent": 243,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": null,
+      "stopToNotesMs": 334,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.468,
+      "hypothesis": [
+        "[0.7s] Speaker 1: Meeting pricing final",
+        "[4.2s] Speaker 2: Okay. So should we update the dashboard before the launch?",
+        "[9.1s] Speaker 1: Dashboard design",
+        "[12.9s] Speaker 2: Great. Please also check the super base database backup.",
+        "[17.0s] Speaker 1: Backup report",
+        "[20.5s] Speaker 2: Perfect. Let's close the meeting."
+      ]
+    },
+    {
+      "id": "network-drop",
+      "tags": [
+        "network-interruption",
+        "indian-english",
+        "two-speakers",
+        "mic-only"
+      ],
+      "synthetic": true,
+      "meetingId": "f2b1b52a-d547-469d-aeac-87255134ce94",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0.6835,
+      "werCounts": {
+        "sub": 2,
+        "del": 51,
+        "ins": 1,
+        "ref": 79
+      },
+      "cer": 0.6208,
+      "der": 0.7925,
+      "derParts": {
+        "missedMs": 14830,
+        "falseAlarmMs": 0,
+        "confusionMs": 4150,
+        "refSpeechMs": 23950
+      },
+      "cpWer": 0.8228,
+      "speakersRef": 2,
+      "speakersHyp": 1,
+      "localAttribution": null,
+      "interimLagMs": {
+        "n": 12,
+        "median": 466,
+        "p95": 762
+      },
+      "finalLagMs": {
+        "n": 2,
+        "median": 1475,
+        "p95": 1942
+      },
+      "framesSent": 335,
+      "framesLost": 215,
+      "framesLostPct": 64.18,
+      "resumes": 0,
+      "serverDiagnostics": null,
+      "stopToNotesMs": null,
+      "notes": null,
+      "errors": [],
+      "costPerMeetingHourUsd": 0.408,
+      "hypothesis": [
+        "[0.6s] Speaker 1: Okay, team. Let's review the Winxas sprint.",
+        "[3.7s] Speaker 1: Did the Deepgram integration go live yesterday?",
+        "[7.0s] Speaker 1: Yes. It is live. But the audio outlet was dropping",
+        "[10.1s] Speaker 1: frames when the WebSocket buffer"
+      ]
+    },
+    {
+      "id": "noisy-2spk",
+      "tags": [
+        "background-noise",
+        "two-speakers",
+        "indian-english",
+        "mic-only"
+      ],
+      "synthetic": true,
+      "meetingId": "b0351150-b5d5-42dd-8a87-2fe02afc64d3",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0.0345,
+      "werCounts": {
+        "sub": 1,
+        "del": 1,
+        "ins": 0,
+        "ref": 58
+      },
+      "cer": 0,
+      "der": 0.0379,
+      "derParts": {
+        "missedMs": 90,
+        "falseAlarmMs": 520,
+        "confusionMs": 0,
+        "refSpeechMs": 16080
+      },
+      "cpWer": 0.0345,
+      "speakersRef": 2,
+      "speakersHyp": 2,
+      "localAttribution": null,
+      "interimLagMs": {
+        "n": 20,
+        "median": 501,
+        "p95": 852
+      },
+      "finalLagMs": {
+        "n": 6,
+        "median": 1028,
+        "p95": 3541
+      },
+      "framesSent": 234,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": null,
+      "stopToNotesMs": 386,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.408,
+      "hypothesis": [
+        "[0.1s] Speaker 1: Can you hear me clearly? There is a lot of noise in the office today.",
+        "[5.5s] Speaker 2: Yes. I can hear you. Let's quickly go through the Supabase migration.",
+        "[10.4s] Speaker 1: The migration is done. I also updated the Gemini prompt",
+        "[14.2s] Speaker 1: for the summaries.",
+        "[15.9s] Speaker 2: Great. Please raise a Jira ticket for the remaining cleanup.",
+        "[19.6s] Speaker 1: Sure. I will do it after lunch."
+      ]
+    },
+    {
+      "id": "overlap-2spk",
+      "tags": [
+        "overlapping-speech",
+        "interruptions",
+        "two-speakers",
+        "tab-only"
+      ],
+      "synthetic": true,
+      "meetingId": "de79d18d-7f1e-436b-b627-40c559f06a28",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0.0588,
+      "werCounts": {
+        "sub": 0,
+        "del": 3,
+        "ins": 0,
+        "ref": 51
+      },
+      "cer": 0.0513,
+      "der": 0.078,
+      "derParts": {
+        "missedMs": 860,
+        "falseAlarmMs": 0,
+        "confusionMs": 0,
+        "refSpeechMs": 11030
+      },
+      "cpWer": 0.098,
+      "speakersRef": 2,
+      "speakersHyp": 2,
+      "localAttribution": null,
+      "interimLagMs": {
+        "n": 14,
+        "median": 439,
+        "p95": 540
+      },
+      "finalLagMs": {
+        "n": 7,
+        "median": 1869,
+        "p95": 4194
+      },
+      "framesSent": 171,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": null,
+      "stopToNotesMs": 392,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.408,
+      "hypothesis": [
+        "[0.7s] Speaker 1: I think we should move the launch to next quarter.",
+        "[3.2s] Speaker 1: Because the onboarding flow still needs work.",
+        "[5.6s] Speaker 2: Interrupt, but marketing has already announced",
+        "[7.9s] Speaker 2: the date.",
+        "[8.6s] Speaker 1: Then we need a smaller launch with only the core features. I",
+        "[11.8s] Speaker 2: agree with that.",
+        "[12.8s] Speaker 1: Okay. I will draft the reduced scope tonight."
+      ]
+    },
+    {
+      "id": "tabmic-clean",
+      "tags": [
+        "tab+mic",
+        "source-attribution",
+        "three-speakers"
+      ],
+      "synthetic": true,
+      "meetingId": "ba1f26b6-f84f-4564-bd48-3b4fb156fade",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0,
+      "werCounts": {
+        "sub": 0,
+        "del": 0,
+        "ins": 0,
+        "ref": 63
+      },
+      "cer": 0,
+      "der": 0.004,
+      "derParts": {
+        "missedMs": 70,
+        "falseAlarmMs": 0,
+        "confusionMs": 0,
+        "refSpeechMs": 17550
+      },
+      "cpWer": 0,
+      "speakersRef": 3,
+      "speakersHyp": 3,
+      "localAttribution": {
+        "localWordsRef": 30,
+        "localWordsAttributed": 30,
+        "attribution": 1,
+        "echoDuplicateWords": 0
+      },
+      "interimLagMs": {
+        "n": 22,
+        "median": 456,
+        "p95": 988
+      },
+      "finalLagMs": {
+        "n": 7,
+        "median": 985,
+        "p95": 1624
+      },
+      "framesSent": 268,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": null,
+      "stopToNotesMs": 357,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.408,
+      "hypothesis": [
+        "[0.6s] Speaker 1: Can everyone hear me? Let's go over the migration plan.",
+        "[5.0s] Speaker 2: Yes. I can hear you. I finished the database migration script yesterday.",
+        "[9.4s] Speaker 3: Great. Did you test it against the staging environment?",
+        "[13.3s] Speaker 2: Not yet. I will test it today and share the results.",
+        "[16.7s] Speaker 1: Okay. Please also update the WebSocket documentation.",
+        "[20.8s] Speaker 2: Sure. I will do that by Thursday.",
+        "[23.3s] Speaker 3: Thanks. That is all from my side."
+      ]
+    },
+    {
+      "id": "tabmic-echo",
+      "tags": [
+        "tab+mic",
+        "source-attribution",
+        "three-speakers",
+        "echo"
+      ],
+      "synthetic": true,
+      "meetingId": "a5da808b-0d27-4f59-8602-747386eabce6",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0,
+      "werCounts": {
+        "sub": 0,
+        "del": 0,
+        "ins": 0,
+        "ref": 63
+      },
+      "cer": 0,
+      "der": 0.004,
+      "derParts": {
+        "missedMs": 70,
+        "falseAlarmMs": 0,
+        "confusionMs": 0,
+        "refSpeechMs": 17550
+      },
+      "cpWer": 0,
+      "speakersRef": 3,
+      "speakersHyp": 3,
+      "localAttribution": {
+        "localWordsRef": 30,
+        "localWordsAttributed": 30,
+        "attribution": 1,
+        "echoDuplicateWords": 0
+      },
+      "interimLagMs": {
+        "n": 21,
+        "median": 459,
+        "p95": 889
+      },
+      "finalLagMs": {
+        "n": 7,
+        "median": 972,
+        "p95": 1598
+      },
+      "framesSent": 268,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": null,
+      "stopToNotesMs": 303,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 0.408,
+      "hypothesis": [
+        "[0.7s] Speaker 1: Can everyone hear me? Let's go over the migration plan.",
+        "[4.9s] Speaker 2: Yes. I can hear you. I finished the database migration script yesterday.",
+        "[9.5s] Speaker 3: Great. Did you test it against the staging environment?",
+        "[13.3s] Speaker 2: Not yet. I will test it today and share the results.",
+        "[16.7s] Speaker 1: Okay. Please also update the WebSocket documentation.",
+        "[20.8s] Speaker 2: Sure. I will do that by Thursday.",
+        "[23.1s] Speaker 3: Thanks. That is all from my side."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "id": "en-in-tech",
+  "synthetic": true,
+  "generator": "macOS say (TTS) — not real human speech",
+  "description": "Two Indian-English speakers with similar male voices, technical stand-up, microphone (in-room)",
+  "tags": [
+    "indian-english",
+    "two-speakers",
+    "similar-voices",
+    "technical",
+    "mic-only"
+  ],
+  "language": "en-IN",
+  "sourceMode": "mic",
+  "keyterms": [
+    "Vinxa",
+    "Deepgram",
+    "AudioWorklet",
+    "WebSocket",
+    "Jira",
+    "Supabase",
+    "Gemini",
+    "TypeScript",
+    "Azure DevOps",
+    "Priya"
+  ],
+  "sampleRate": 48000,
+  "durationMs": 33405,
+  "sources": {
+    "mic": "mic.wav"
+  },
+  "echo": null,
+  "noise": null,
+  "network": null,
+  "turns": [
+    {
+      "speaker": "Rishi",
+      "source": "mic",
+      "startMs": 800,
+      "endMs": 6530,
+      "text": "Okay team, let's review the Vinxa sprint. Did the Deepgram integration go live yesterday?"
+    },
+    {
+      "speaker": "Aman",
+      "source": "mic",
+      "startMs": 7130,
+      "endMs": 12266,
+      "text": "Yes, it is live. But the AudioWorklet was dropping frames when the WebSocket buffer filled up."
+    },
+    {
+      "speaker": "Rishi",
+      "source": "mic",
+      "startMs": 12866,
+      "endMs": 16452,
+      "text": "Okay. Can you add a fix and raise a Jira ticket for it?"
+    },
+    {
+      "speaker": "Aman",
+      "source": "mic",
+      "startMs": 17052,
+      "endMs": 20955,
+      "text": "Sure, I will raise the ticket and also update the Supabase schema."
+    },
+    {
+      "speaker": "Rishi",
+      "source": "mic",
+      "startMs": 21555,
+      "endMs": 24651,
+      "text": "Great. What about the Gemini summary prompt?"
+    },
+    {
+      "speaker": "Aman",
+      "source": "mic",
+      "startMs": 25251,
+      "endMs": 29875,
+      "text": "Priya is rewriting it in TypeScript. She will share it on Azure DevOps by Friday."
+    },
+    {
+      "speaker": "Rishi",
+      "source": "mic",
+      "startMs": 30475,
+      "endMs": 31905,
+      "text": "Perfect, thanks."
+    }
+  ]
+}

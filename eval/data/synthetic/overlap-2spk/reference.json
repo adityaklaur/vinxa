@@ -1,0 +1,60 @@
+{
+  "id": "overlap-2spk",
+  "synthetic": true,
+  "generator": "macOS say (TTS) — not real human speech",
+  "description": "Two speakers interrupting each other (≈0.8 s overlaps), shared tab",
+  "tags": [
+    "overlapping-speech",
+    "interruptions",
+    "two-speakers",
+    "tab-only"
+  ],
+  "language": "en",
+  "sourceMode": "tab",
+  "keyterms": [],
+  "sampleRate": 48000,
+  "durationMs": 17011,
+  "sources": {
+    "tab": "tab.wav"
+  },
+  "echo": null,
+  "noise": null,
+  "network": null,
+  "turns": [
+    {
+      "speaker": "Samantha",
+      "source": "tab",
+      "startMs": 800,
+      "endMs": 5597,
+      "text": "I think we should move the launch to next quarter, because the onboarding flow still needs work."
+    },
+    {
+      "speaker": "Daniel",
+      "source": "tab",
+      "startMs": 4797,
+      "endMs": 8425,
+      "text": "Sorry to interrupt, but marketing has already announced the date."
+    },
+    {
+      "speaker": "Samantha",
+      "source": "tab",
+      "startMs": 8725,
+      "endMs": 11588,
+      "text": "Then we need a smaller launch with only the core features."
+    },
+    {
+      "speaker": "Daniel",
+      "source": "tab",
+      "startMs": 10888,
+      "endMs": 12564,
+      "text": "Right, I agree with that."
+    },
+    {
+      "speaker": "Samantha",
+      "source": "tab",
+      "startMs": 12864,
+      "endMs": 15511,
+      "text": "Okay, I will draft the reduced scope tonight."
+    }
+  ]
+}

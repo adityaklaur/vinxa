@@ -1,0 +1,89 @@
+{
+  "id": "4spk-rapid",
+  "synthetic": true,
+  "generator": "macOS say (TTS) — not real human speech",
+  "description": "Four speakers (two similar en-IN voices), rapid turns, one-word answers, a long pause",
+  "tags": [
+    "multi-speaker",
+    "rapid-turns",
+    "short-responses",
+    "long-pause",
+    "tab-only"
+  ],
+  "language": "en",
+  "sourceMode": "tab",
+  "keyterms": [],
+  "sampleRate": 48000,
+  "durationMs": 25585,
+  "sources": {
+    "tab": "tab.wav"
+  },
+  "echo": null,
+  "noise": null,
+  "network": null,
+  "turns": [
+    {
+      "speaker": "Daniel",
+      "source": "tab",
+      "startMs": 800,
+      "endMs": 3790,
+      "text": "Let's start. Is the deployment ready for Monday?"
+    },
+    {
+      "speaker": "Karen",
+      "source": "tab",
+      "startMs": 4040,
+      "endMs": 6790,
+      "text": "Almost. The load tests passed this morning."
+    },
+    {
+      "speaker": "Rishi",
+      "source": "tab",
+      "startMs": 7040,
+      "endMs": 7461,
+      "text": "Yes."
+    },
+    {
+      "speaker": "Daniel",
+      "source": "tab",
+      "startMs": 7761,
+      "endMs": 9979,
+      "text": "Okay. And the security review?"
+    },
+    {
+      "speaker": "Tara",
+      "source": "tab",
+      "startMs": 10279,
+      "endMs": 13872,
+      "text": "I finished it yesterday. A few small issues are still open."
+    },
+    {
+      "speaker": "Karen",
+      "source": "tab",
+      "startMs": 14122,
+      "endMs": 14675,
+      "text": "Okay."
+    },
+    {
+      "speaker": "Rishi",
+      "source": "tab",
+      "startMs": 18675,
+      "endMs": 20620,
+      "text": "I can fix both issues today."
+    },
+    {
+      "speaker": "Daniel",
+      "source": "tab",
+      "startMs": 20920,
+      "endMs": 23122,
+      "text": "Great, then we go ahead with Monday."
+    },
+    {
+      "speaker": "Tara",
+      "source": "tab",
+      "startMs": 23372,
+      "endMs": 24085,
+      "text": "Sounds good."
+    }
+  ]
+}

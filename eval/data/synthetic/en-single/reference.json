@@ -1,0 +1,64 @@
+{
+  "id": "en-single",
+  "synthetic": true,
+  "generator": "macOS say (TTS) — not real human speech",
+  "description": "Single speaker, US English, technical vocabulary, microphone",
+  "tags": [
+    "single-speaker",
+    "english",
+    "technical",
+    "mic-only"
+  ],
+  "language": "en",
+  "sourceMode": "mic",
+  "keyterms": [
+    "Vinxa",
+    "Deepgram",
+    "AudioWorklet",
+    "WebSocket",
+    "Jira",
+    "Supabase",
+    "Gemini",
+    "TypeScript",
+    "Azure DevOps",
+    "Priya"
+  ],
+  "sampleRate": 48000,
+  "durationMs": 23134,
+  "sources": {
+    "mic": "mic.wav"
+  },
+  "echo": null,
+  "noise": null,
+  "network": null,
+  "turns": [
+    {
+      "speaker": "Samantha",
+      "source": "mic",
+      "startMs": 800,
+      "endMs": 4485,
+      "text": "Today I want to walk through the release plan for the transcription service."
+    },
+    {
+      "speaker": "Samantha",
+      "source": "mic",
+      "startMs": 5185,
+      "endMs": 11080,
+      "text": "We moved the audio pipeline to an AudioWorklet, and we stream raw PCM audio over a WebSocket."
+    },
+    {
+      "speaker": "Samantha",
+      "source": "mic",
+      "startMs": 11780,
+      "endMs": 15374,
+      "text": "The API is written in TypeScript and the data lives in Supabase."
+    },
+    {
+      "speaker": "Samantha",
+      "source": "mic",
+      "startMs": 16074,
+      "endMs": 21634,
+      "text": "Next week we will connect Jira and Azure DevOps, so action items become tickets automatically."
+    }
+  ]
+}

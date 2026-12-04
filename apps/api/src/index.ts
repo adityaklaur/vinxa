@@ -11,6 +11,7 @@ import { meetings } from "./routes/meetings.ts";
 import { resolvePublicNotes } from "./services/share.ts";
 import { askPastMeetings } from "./services/ask.ts";
 import { attachGateway } from "./ws/gateway.ts";
+import { startRetentionSweeper } from "./services/retention.ts";
 
 const app = express();
 app.disable("x-powered-by");
@@ -21,6 +22,16 @@ app.get("/health", (_req, res) =>
   res.json({
     ok: true,
     stt: config.deepgramKey ? `deepgram:${config.deepgramModel}` : "mock",
+    sttConfig: {
+      defaultLanguage: config.defaultLanguage,
+      diarizeModel: config.diarizeModel,
+      endpointingMs: config.endpointingMs,
+      defaultKeyterms: config.defaultKeyterms.length,
+      echoGuard: config.echoGuard,
+      refinement: config.refinementEnabled && !!config.deepgramKey,
+      resumeGraceSec: config.resumeGraceMs / 1000,
+    },
+    protocols: [1, 2],
     llm: config.llmProvider,
     db: repoKind,
     auth: config.authMode,
@@ -70,6 +81,7 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   res.status(500).json({ error: "internal" });
 });
 
+startRetentionSweeper();
 const server = http.createServer(app);
 attachGateway(server);
 server.listen(config.port, "0.0.0.0", () => {

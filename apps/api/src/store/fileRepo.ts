@@ -7,9 +7,11 @@ import path from "node:path";
 import type { Highlight, Meeting, Notes, Segment } from "@vinxa/contracts";
 import type { Repo, ShareLink } from "./types.ts";
 
+type StoredSegment = Segment & { superseded?: boolean };
+
 interface DB {
   meetings: Record<string, Meeting>;
-  segments: Record<string, Segment[]>;
+  segments: Record<string, StoredSegment[]>;
   notes: Record<string, Notes>;
   highlights: Record<string, Highlight[]>;
   speakerNames: Record<string, Record<string, string>>;
@@ -17,6 +19,7 @@ interface DB {
 }
 
 export class FileRepo implements Repo {
+  readonly richTranscripts = true;
   private db: DB;
   private file: string;
   private timer: NodeJS.Timeout | null = null;
@@ -75,7 +78,25 @@ export class FileRepo implements Repo {
     this.persist();
   }
   async getSegments(meetingId: string) {
-    return [...(this.db.segments[meetingId] ?? [])];
+    return (this.db.segments[meetingId] ?? []).filter((s) => !s.superseded).map(({ superseded: _, ...s }) => ({ ...s }));
+  }
+  async updateSegment(meetingId: string, id: string, patch: Partial<Segment>) {
+    const s = (this.db.segments[meetingId] ?? []).find((x) => x.id === id && !x.superseded);
+    if (!s) return null;
+    Object.assign(s, patch, { id: s.id });
+    (this.db.segments[meetingId] ?? []).sort((a, b) => a.startMs - b.startMs);
+    this.persist();
+    const { superseded: _, ...out } = s;
+    return { ...out };
+  }
+  async replaceSegments(meetingId: string, keepIds: Set<string>, added: Segment[]) {
+    const list = (this.db.segments[meetingId] ??= []);
+    for (const s of list) if (!s.superseded && !keepIds.has(s.id)) s.superseded = true;
+    const seen = new Set(list.map((s) => s.id));
+    for (const s of added) if (!seen.has(s.id)) list.push({ ...s });
+    list.sort((a, b) => a.startMs - b.startMs);
+    this.persist();
+    return true;
   }
 
   async saveNotes(n: Notes) {

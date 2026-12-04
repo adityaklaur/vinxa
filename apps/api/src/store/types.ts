@@ -19,7 +19,17 @@ export interface Repo {
 
   /** Insert finalized segments; duplicates (same id) are ignored. */
   addSegments(meetingId: string, segs: Segment[]): Promise<void>;
+  /** Current transcript (superseded segments excluded), ordered by start time. */
   getSegments(meetingId: string): Promise<Segment[]>;
+  /** Patch one segment (user correction). Returns the updated segment, or null if it does not exist. */
+  updateSegment(meetingId: string, id: string, patch: Partial<Segment>): Promise<Segment | null>;
+  /**
+   * Swap in a refined transcript: every current segment NOT in `keepIds` is marked superseded (kept for audit,
+   * no longer returned), then `added` is inserted. Returns false if the store cannot do it (legacy schema).
+   */
+  replaceSegments(meetingId: string, keepIds: Set<string>, added: Segment[]): Promise<boolean>;
+  /** Whether the store persists word timings / confidence / refinement state (Supabase: migration 003). */
+  readonly richTranscripts: boolean | Promise<boolean>;
 
   saveNotes(n: Notes): Promise<void>;
   getNotes(meetingId: string): Promise<Notes | null>;

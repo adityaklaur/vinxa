@@ -1,0 +1,74 @@
+{
+  "id": "noisy-2spk",
+  "synthetic": true,
+  "generator": "macOS say (TTS) — not real human speech",
+  "description": "Indian-English + US speakers with babble noise at 10 dB SNR, microphone",
+  "tags": [
+    "background-noise",
+    "two-speakers",
+    "indian-english",
+    "mic-only"
+  ],
+  "language": "en-IN",
+  "sourceMode": "mic",
+  "keyterms": [
+    "Vinxa",
+    "Deepgram",
+    "AudioWorklet",
+    "WebSocket",
+    "Jira",
+    "Supabase",
+    "Gemini",
+    "TypeScript",
+    "Azure DevOps",
+    "Priya"
+  ],
+  "sampleRate": 48000,
+  "durationMs": 23326,
+  "sources": {
+    "mic": "mic.wav"
+  },
+  "echo": null,
+  "noise": {
+    "snrDb": 10,
+    "kind": "babble"
+  },
+  "network": null,
+  "turns": [
+    {
+      "speaker": "Rishi",
+      "source": "mic",
+      "startMs": 800,
+      "endMs": 4921,
+      "text": "Can you hear me clearly? There is a lot of noise in the office today."
+    },
+    {
+      "speaker": "Samantha",
+      "source": "mic",
+      "startMs": 5521,
+      "endMs": 9837,
+      "text": "Yes, I can hear you. Let's quickly go through the Supabase migration."
+    },
+    {
+      "speaker": "Rishi",
+      "source": "mic",
+      "startMs": 10437,
+      "endMs": 15246,
+      "text": "The migration is done. I also updated the Gemini prompt for the summaries."
+    },
+    {
+      "speaker": "Samantha",
+      "source": "mic",
+      "startMs": 15846,
+      "endMs": 19016,
+      "text": "Great. Please raise a Jira ticket for the remaining clean up."
+    },
+    {
+      "speaker": "Rishi",
+      "source": "mic",
+      "startMs": 19616,
+      "endMs": 21826,
+      "text": "Sure, I will do it after lunch."
+    }
+  ]
+}

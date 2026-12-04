@@ -1,0 +1,71 @@
+{
+  "id": "hinglish-2spk",
+  "synthetic": true,
+  "generator": "macOS say (TTS) — not real human speech",
+  "description": "Hinglish code-switching (Hindi turns with English terms) + an Indian-English speaker, microphone",
+  "tags": [
+    "hinglish",
+    "code-switching",
+    "two-speakers",
+    "mic-only"
+  ],
+  "language": "multi",
+  "sourceMode": "mic",
+  "keyterms": [
+    "Supabase",
+    "Jira",
+    "dashboard"
+  ],
+  "sampleRate": 48000,
+  "durationMs": 24241,
+  "sources": {
+    "mic": "mic.wav"
+  },
+  "echo": null,
+  "noise": null,
+  "network": null,
+  "turns": [
+    {
+      "speaker": "Lekha",
+      "source": "mic",
+      "startMs": 800,
+      "endMs": 3799,
+      "text": "कल की मीटिंग में हमने pricing को final कर दिया था।"
+    },
+    {
+      "speaker": "Rishi",
+      "source": "mic",
+      "startMs": 4399,
+      "endMs": 7948,
+      "text": "Okay, so should we update the dashboard before the launch?"
+    },
+    {
+      "speaker": "Lekha",
+      "source": "mic",
+      "startMs": 8548,
+      "endMs": 12338,
+      "text": "हाँ, dashboard का design मैं आज शाम तक update कर दूँगी।"
+    },
+    {
+      "speaker": "Rishi",
+      "source": "mic",
+      "startMs": 12938,
+      "endMs": 16451,
+      "text": "Great. Please also check the Supabase database backup."
+    },
+    {
+      "speaker": "Lekha",
+      "source": "mic",
+      "startMs": 17051,
+      "endMs": 20086,
+      "text": "ठीक है, backup की report मैं Jira पर डाल दूँगी।"
+    },
+    {
+      "speaker": "Rishi",
+      "source": "mic",
+      "startMs": 20686,
+      "endMs": 22741,
+      "text": "Perfect, let's close the meeting."
+    }
+  ]
+}

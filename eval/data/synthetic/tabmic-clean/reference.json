@@ -1,0 +1,76 @@
+{
+  "id": "tabmic-clean",
+  "synthetic": true,
+  "generator": "macOS say (TTS) — not real human speech",
+  "description": "Tab + mic with headphones: local speaker on the mic, two remote speakers in the tab, no leakage",
+  "tags": [
+    "tab+mic",
+    "source-attribution",
+    "three-speakers"
+  ],
+  "language": "en-IN",
+  "sourceMode": "tab+mic",
+  "keyterms": [
+    "WebSocket"
+  ],
+  "sampleRate": 48000,
+  "durationMs": 26714,
+  "sources": {
+    "mic": "mic.wav",
+    "tab": "tab.wav"
+  },
+  "echo": null,
+  "noise": null,
+  "network": null,
+  "turns": [
+    {
+      "speaker": "Daniel",
+      "source": "tab",
+      "startMs": 800,
+      "endMs": 4416,
+      "text": "Can everyone hear me? Let's go over the migration plan."
+    },
+    {
+      "speaker": "Aman",
+      "source": "mic",
+      "startMs": 5016,
+      "endMs": 8899,
+      "text": "Yes, I can hear you. I finished the database migration script yesterday."
+    },
+    {
+      "speaker": "Karen",
+      "source": "tab",
+      "startMs": 9499,
+      "endMs": 12704,
+      "text": "Great. Did you test it against the staging environment?"
+    },
+    {
+      "speaker": "Aman",
+      "source": "mic",
+      "startMs": 13304,
+      "endMs": 16092,
+      "text": "Not yet. I will test it today and share the results."
+    },
+    {
+      "speaker": "Daniel",
+      "source": "tab",
+      "startMs": 16692,
+      "endMs": 20536,
+      "text": "Okay. Please also update the WebSocket documentation."
+    },
+    {
+      "speaker": "Aman",
+      "source": "mic",
+      "startMs": 20836,
+      "endMs": 22478,
+      "text": "Sure, I will do that by Thursday."
+    },
+    {
+      "speaker": "Karen",
+      "source": "tab",
+      "startMs": 23078,
+      "endMs": 25214,
+      "text": "Thanks, that is all from my side."
+    }
+  ]
+}

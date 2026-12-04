@@ -5,7 +5,7 @@
  * flows can all be built and tested without any API key. Clearly labelled "mock" in the ready event.
  */
 import type { SttResult, SttWord } from "../transcript.ts";
-import type { SttStream } from "./types.ts";
+import type { SttOptions, SttStream } from "./types.ts";
 
 const SCRIPT: [number, string][] = [
   [0, "Okay, let's finalize the launch pricing before Friday."],
@@ -19,11 +19,14 @@ const SCRIPT: [number, string][] = [
 const WORD_MS = 330;
 const GAP_MS = 700;
 
-export function createMockStream(): SttStream {
+export function createMockStream(opts?: Partial<SttOptions>): SttStream {
+  // A tab+mic recording opens two streams; the scripted lines are split so mic gets speaker 0's lines
+  // and the tab gets speaker 1's — still a scripted demo, not recognition.
+  const only = opts?.tag?.endsWith(":mic-both") ? 0 : opts?.tag?.endsWith(":tab-both") ? 1 : null;
   // Pre-compute word timings on the audio timeline.
   const lines: { words: SttWord[]; end: number }[] = [];
   let t = 800;
-  for (const [speaker, text] of SCRIPT) {
+  for (const [speaker, text] of SCRIPT.filter(([sp]) => only === null || sp === only)) {
     const words = text.split(" ").map((w, i) => ({
       word: w.toLowerCase().replace(/[^\w']/g, ""),
       punctuated_word: w,
@@ -48,6 +51,8 @@ export function createMockStream(): SttStream {
     const r: SttResult = {
       isFinal: final,
       speechFinal: final,
+      start: heard[0].start,
+      duration: heard[heard.length - 1].end - heard[0].start,
       words: heard,
       transcript: heard.map((w) => w.punctuated_word).join(" "),
     };
@@ -90,8 +95,11 @@ export function createMockStream(): SttStream {
       return true;
     },
     abort() {},
+    configure: () => true,
     onResult: () => {},
     onError: () => {},
+    onClose: () => {},
+    onLag: () => {},
   };
   return stream;
 }
