@@ -1,0 +1,216 @@
+{
+  "label": "refined-fix",
+  "pipeline": "v2",
+  "api": "http://localhost:8090",
+  "health": {
+    "ok": true,
+    "stt": "deepgram:nova-3",
+    "sttConfig": {
+      "defaultLanguage": "en",
+      "diarizeModel": "latest",
+      "endpointingMs": 300,
+      "defaultKeyterms": 0,
+      "echoGuard": true,
+      "refinement": true,
+      "resumeGraceSec": 45
+    },
+    "protocols": [
+      1,
+      2
+    ],
+    "llm": "none",
+    "db": "file",
+    "auth": "dev"
+  },
+  "refine": true,
+  "createdAt": "2026-12-04T09:19:54.026Z",
+  "results": [
+    {
+      "id": "tabmic-clean",
+      "tags": [
+        "tab+mic",
+        "source-attribution",
+        "three-speakers"
+      ],
+      "synthetic": true,
+      "meetingId": "9585c3c5-eb04-422c-9864-b3e0814a36e9",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0,
+      "werCounts": {
+        "sub": 0,
+        "del": 0,
+        "ins": 0,
+        "ref": 63
+      },
+      "cer": 0,
+      "der": 0.004,
+      "derParts": {
+        "missedMs": 0,
+        "falseAlarmMs": 70,
+        "confusionMs": 0,
+        "refSpeechMs": 17550
+      },
+      "cpWer": 0,
+      "speakersRef": 3,
+      "speakersHyp": 3,
+      "localAttribution": {
+        "localWordsRef": 30,
+        "localWordsAttributed": 30,
+        "attribution": 1,
+        "echoDuplicateWords": 0
+      },
+      "interimLagMs": {
+        "n": 23,
+        "median": 427,
+        "p95": 729
+      },
+      "finalLagMs": {
+        "n": 8,
+        "median": 989,
+        "p95": 2026
+      },
+      "framesSent": 536,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": {
+        "type": "diagnostics",
+        "sources": {
+          "mic": {
+            "framesReceived": 260,
+            "framesMissing": 0,
+            "framesDuplicate": 0,
+            "framesLate": 0,
+            "sttState": "live",
+            "sttReconnects": 0,
+            "sttLagMs": {
+              "median": 298,
+              "p95": 2277
+            },
+            "echoSuppressedWords": 0
+          },
+          "tab": {
+            "framesReceived": 260,
+            "framesMissing": 0,
+            "framesDuplicate": 0,
+            "framesLate": 0,
+            "sttState": "live",
+            "sttReconnects": 0,
+            "sttLagMs": {
+              "median": 288,
+              "p95": 2293
+            }
+          }
+        },
+        "uptimeMs": 26037
+      },
+      "stopToNotesMs": 395,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 1.524,
+      "hypothesis": [
+        "[0.6s] Speaker 1(tab): Can everyone hear me? Let's go over the migration plan.",
+        "[5.0s] You(mic): Yes. I can hear you. I finished the database migration script yesterday.",
+        "[9.4s] Speaker 2(tab): Great. Did you test it against the staging environment?",
+        "[13.3s] You(mic): Not yet. I will test it today and share the results.",
+        "[16.7s] Speaker 1(tab): Okay. Please also update the WebSocket documentation.",
+        "[20.7s] You(mic): Sure. I will do that by Thursday.",
+        "[23.2s] Speaker 2(tab): Thanks. That is all from my side."
+      ]
+    },
+    {
+      "id": "tabmic-echo",
+      "tags": [
+        "tab+mic",
+        "source-attribution",
+        "three-speakers",
+        "echo"
+      ],
+      "synthetic": true,
+      "meetingId": "b2bc250d-b7a2-4eda-8d45-82784861da0b",
+      "sttProvider": "deepgram:nova-3",
+      "wer": 0,
+      "werCounts": {
+        "sub": 0,
+        "del": 0,
+        "ins": 0,
+        "ref": 63
+      },
+      "cer": 0,
+      "der": 0.0057,
+      "derParts": {
+        "missedMs": 0,
+        "falseAlarmMs": 100,
+        "confusionMs": 0,
+        "refSpeechMs": 17550
+      },
+      "cpWer": 0,
+      "speakersRef": 3,
+      "speakersHyp": 3,
+      "localAttribution": {
+        "localWordsRef": 30,
+        "localWordsAttributed": 30,
+        "attribution": 1,
+        "echoDuplicateWords": 0
+      },
+      "interimLagMs": {
+        "n": 28,
+        "median": 431,
+        "p95": 794
+      },
+      "finalLagMs": {
+        "n": 7,
+        "median": 932,
+        "p95": 1303
+      },
+      "framesSent": 536,
+      "framesLost": 0,
+      "framesLostPct": 0,
+      "resumes": 0,
+      "serverDiagnostics": {
+        "type": "diagnostics",
+        "sources": {
+          "mic": {
+            "framesReceived": 260,
+            "framesMissing": 0,
+            "framesDuplicate": 0,
+            "framesLate": 0,
+            "sttState": "live",
+            "sttReconnects": 0,
+            "sttLagMs": {
+              "median": 292,
+              "p95": 614
+            },
+            "echoSuppressedWords": 26
+          },
+          "tab": {
+            "framesReceived": 260,
+            "framesMissing": 0,
+            "framesDuplicate": 0,
+            "framesLate": 0,
+            "sttState": "live",
+            "sttReconnects": 0,
+            "sttLagMs": {
+              "median": 287,
+              "p95": 2283
+            }
+          }
+        },
+        "uptimeMs": 26039
+      },
+      "stopToNotesMs": 377,
+      "notes": "notes.ready",
+      "errors": [],
+      "costPerMeetingHourUsd": 1.524,
+      "hypothesis": [
+        "[0.6s] Speaker 1(tab): Can everyone hear me? Let's go over the migration plan.",
+        "[5.0s] You(mic): Yes. I can hear you. I finished the database migration script yesterday.",
+        "[9.4s] Speaker 2(tab): Great. Did you test it against the staging environment?",
+        "[13.2s] You(mic): Not yet. I will test it today and share the results.",
+        "[16.7s] Speaker 1(tab): Okay. Please also update the WebSocket documentation.",
+        "[20.8s] You(mic): Sure. I will do that by Thursday.",
+        "[23.2s] Speaker 2(tab): Thanks. That is all from my side."
+      ]
+    }
+  ]
+}

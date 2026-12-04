@@ -339,11 +339,12 @@ function score(ref: Reference, hyp: HypSegment[]) {
 
 // cost model (USD/min, Deepgram pay-as-you-go list prices read from deepgram.com/pricing on 2026-12-04; promo pricing)
 const PRICE = { streamMono: 0.0048, streamMulti: 0.0058, diarizeStream: 0.002, keyterm: 0.0013, batchMono: 0.0043, batchMulti: 0.0052 };
-function costPerHour(ref: Reference, streams: number, keyterms: boolean, refine: boolean) {
-  const multi = ref.language === "multi";
-  const perStreamMin = (multi ? PRICE.streamMulti : PRICE.streamMono) + PRICE.diarizeStream + (keyterms ? PRICE.keyterm : 0);
+/** streams: one entry per provider stream, true when that stream is diarized (v2 tab+mic: the mic is not). */
+function costPerHour(ref: Reference, streams: boolean[], keyterms: boolean, refine: boolean) {
+  const multi = ref.language === "multi" || ref.language === "hinglish";
+  const base = (multi ? PRICE.streamMulti : PRICE.streamMono) + (keyterms ? PRICE.keyterm : 0);
   const batchMin = refine ? (multi ? PRICE.batchMulti : PRICE.batchMono) + (keyterms ? PRICE.keyterm : 0) : 0;
-  return +(60 * streams * (perStreamMin + batchMin)).toFixed(3);
+  return +(60 * streams.reduce((sum, diarized) => sum + base + (diarized ? PRICE.diarizeStream : 0) + batchMin, 0)).toFixed(3);
 }
 
 // ───────────────────────── main ─────────────────────────
@@ -365,7 +366,9 @@ const results = await Promise.all(
       const s = score(ref, r.hyp);
       const interim = r.lags.filter((l) => l.kind === "interim").map((l) => l.lagMs);
       const fin = r.lags.filter((l) => l.kind === "final").map((l) => l.lagMs);
-      const streams = PIPELINE === "v2" ? new Set(r.frames.map((f) => f.source)).size : 1;
+      // v2 tab+mic defaults to localSpeakerMode "single": the mic stream is not diarized (it is "You").
+      const srcs = PIPELINE === "v2" ? [...new Set(r.frames.map((f) => f.source))] : ["mixed"];
+      const streams = srcs.map((src) => !(src === "mic" && srcs.length > 1));
       return {
         id,
         tags: ref.tags,

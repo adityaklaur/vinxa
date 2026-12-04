@@ -20,6 +20,11 @@
   .dot { color: #d33; }
   pre { white-space: pre-wrap; background: #8881; padding: 12px; border-radius: 8px; }
   .err { color: #d33; }
+  .low { text-decoration: underline dotted #d80; text-underline-offset: 3px; }
+  .unc { font-size: 11px; color: #d80; margin-left: 4px; }
+  .src { font-size: 11px; opacity: .6; margin-left: 4px; }
+  #diag { font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums; }
+  textarea { width: 100%; font: inherit; }
 </style>
 </head>
 <body>
@@ -32,9 +37,17 @@
   <label><input type="radio" name="src" value="mic" checked /> Microphone</label>
   <label><input type="radio" name="src" value="tab" /> Shared tab</label>
   <label><input type="radio" name="src" value="tab+mic" /> Tab + mic</label>
+  <br /><label>Language <select id="lang">
+    <option value="en-IN">English (India)</option><option value="en">English</option>
+    <option value="hi">Hindi</option><option value="hinglish">Hinglish (Hindi + English)</option></select></label>
+  <label title="tab+mic only">Microphone <select id="local"><option value="single">only me</option><option value="diarize">several people (room)</option></select></label>
+  <label>Mic processing <select id="micproc"><option value="voice">voice (echo cancel + noise suppression)</option><option value="raw">raw (headset)</option></select></label>
+  <br /><label>Vocabulary — names, products, jargon (one per line)<textarea id="vocab" rows="2" placeholder="Vinxa&#10;Supabase&#10;Priya Raman"></textarea></label>
+  <br /><label><input type="checkbox" id="refine" /> After the meeting, re-transcribe with a higher-accuracy model. Keeps the audio <b>encrypted</b> on the server until that finishes (auto-deleted, max 24 h).</label>
   <br /><label><input type="checkbox" id="consent" /> Everyone on this call knows it is being recorded and transcribed.</label>
   <p><button id="rec">● Record</button> <button id="stop" disabled>■ Stop</button> <button id="hl" disabled>★ Highlight</button></p>
   <div>Status: <b id="phase">idle</b> <span id="dot"></span> <span id="timer">00:00</span> · Level <span class="meter"><i id="lvl"></i></span> · STT <span id="stt">–</span> · lines <span id="count">0</span></div>
+  <div id="diag"></div>
   <div id="error" class="err"></div>
 </fieldset>
 
@@ -59,6 +72,11 @@
     $("dot").className = "dot";
     $("timer").textContent = formatOffset(s.elapsedMs);
     $("lvl").style.width = Math.round(s.level * 100) + "%";
+    const d = s.diagnostics;
+    $("diag").textContent = s.phase === "recording" || s.phase === "stopping"
+      ? `connection ${s.connection}` + (s.socket ? ` · queued ${s.socket.queued} · dropped ${s.socket.dropped} · reconnects ${s.socket.reconnects}` : "") +
+        (d ? " · " + Object.entries(d).map(([k, v]) => `${k}: stt ${v.sttState}, missing ${v.framesMissing}, lag p95 ${v.sttLagMs.p95 ?? "–"} ms` + (v.echoSuppressedWords ? `, echo −${v.echoSuppressedWords}w` : "")).join(" | ") : "")
+      : "";
     $("stt").textContent = s.sttProvider ?? "–";
     $("count").textContent = s.finalCount;
     $("error").textContent = s.error ? `${s.error.code}: ${s.error.message}` : "";
@@ -67,7 +85,7 @@
     const box = $("transcript");
     const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
     box.innerHTML = s.lines
-      .map((l) => `<div class="line ${l.final ? "" : "interim"}"><span class="t">${formatOffset(l.startMs)}</span><b>${esc(l.speaker)}</b><span>${esc(l.text)}</span></div>`)
+      .map((l) => `<div class="line ${l.final ? "" : "interim"}"><span class="t">${formatOffset(l.startMs)}</span><b>${esc(l.speaker)}${l.speakerUncertain ? '<span class="unc" title="speaker attribution uncertain">?</span>' : ""}${l.source && s.lines.some((x) => x.source && x.source !== l.source) ? `<span class="src">${l.source}</span>` : ""}</b><span>${words(l)}</span></div>`)
       .join("");
     if (nearBottom) box.scrollTop = box.scrollHeight;
     if ((s.phase === "ready" || s.phase === "notes_failed") && s.meetingId && shown !== s.meetingId) {
@@ -81,7 +99,12 @@
     const source = document.querySelector("input[name=src]:checked").value;
     $("notes").textContent = "—";
     $("shareOut").textContent = "";
-    rec.start({ title: $("title").value, source, consentConfirmed: true });
+    const vocabulary = $("vocab").value.split(/\n|,/).map((t) => t.trim()).filter(Boolean).slice(0, 100);
+    rec.start({
+      title: $("title").value, source, consentConfirmed: true,
+      language: $("lang").value, vocabulary, localSpeakerMode: $("local").value, micProcessing: $("micproc").value,
+      refinement: $("refine").checked ? { enabled: true, retainAudioConsent: true } : undefined,
+    });
   };
   $("stop").onclick = () => rec.stop();
   $("hl").onclick = () => rec.highlight();
@@ -91,6 +114,12 @@
     $("share").disabled = !(d.notes && (d.notes.status === "ready" || d.notes.status === "empty"));
     $("retry").disabled = false;
     $("notes").textContent = d.notes?.status === "failed" ? `Notes failed: ${d.notes.error}` : await api.markdown(id);
+    const r = d.meeting.refinement;
+    if (r && (r.status === "pending" || r.status === "running")) {
+      $("notes").textContent = "Preliminary notes (refining transcript…)\n\n" + $("notes").textContent;
+      setTimeout(() => loadNotes(id), 3000);
+    } else if (r?.status === "done") $("notes").textContent = "Refined notes\n\n" + $("notes").textContent;
+    else if (r?.status === "failed") $("notes").textContent = `Refinement failed (${r.error}); showing live-transcript notes\n\n` + $("notes").textContent;
   }
   $("share").onclick = async () => {
     const s = await api.share(rec.snapshot.meetingId);
@@ -102,6 +131,8 @@
     await api.retryNotes(rec.snapshot.meetingId).catch(() => {});
     loadNotes(rec.snapshot.meetingId);
   };
+  // low-confidence words (recogniser confidence < 0.6) are underlined so a reader knows to double-check them
+  const words = (l) => l.words?.length ? l.words.map((w) => w.c !== null && w.c < 0.6 ? `<span class="low" title="confidence ${w.c}">${esc(w.w)}</span>` : esc(w.w)).join(" ") : esc(l.text);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 </script>
 </body>

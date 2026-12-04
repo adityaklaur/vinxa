@@ -1,10 +1,50 @@
 /**
  * Browser audio capture (blueprint §04). Framework-agnostic; keep it outside React state (use a ref).
  *
- *   const rec = new VinxaRecorder({ source: "tab+mic", onFrame, onLevel, onEnded });
+ *   const rec = new VinxaRecorder({ source: "tab+mic", onSourceFrame, onLevel, onEnded });
  *   button.onclick = () => rec.start();   // MUST be called directly from a click handler
+ *
+ * Sources are NEVER mixed. The microphone and the shared tab are wired into separate channels of one
+ * AudioWorklet (ChannelMerger: ch0 = mic, ch1 = tab); the worklet resamples each to 16 kHz independently and
+ * emits per-source 100 ms frames that share one sequence clock (seq k = meeting time [k·100, (k+1)·100) ms).
+ * The server transcribes each source on its own stream, so the local user ("You") is identified by the audio
+ * source rather than guessed by diarization, and remote talkers are diarized on clean tab audio.
  */
+import type { AudioSource } from "@vinxa/contracts";
+
 export type CaptureSource = "mic" | "tab" | "tab+mic";
+
+/**
+ * Microphone processing (getUserMedia constraints).
+ *  - "voice" (default): echo cancellation + noise suppression + auto gain — browser defaults for calls. Echo
+ *    cancellation matters in tab+mic mode with speakers: without it the remote audio leaks into the mic.
+ *  - "raw": everything off. Best fidelity for a headset or a quiet room; recognisers are trained on
+ *    unprocessed speech and aggressive noise suppression can clip word onsets. Not suitable with speakers.
+ * The applied settings are reported in `onStats` (track.getSettings()) because browsers may ignore requests.
+ */
+export type MicProcessing = "voice" | "raw";
+
+export const sourcesFor = (mode: CaptureSource): AudioSource[] => (mode === "mic" ? ["mic"] : mode === "tab" ? ["tab"] : ["mic", "tab"]);
+
+export interface SourceFrame {
+  source: AudioSource;
+  seq: number;
+  /** 16 kHz mono s16le, 1600 samples (fewer for the final flushed frame). */
+  pcm: ArrayBuffer;
+  rms: number;
+  peak: number;
+  clipped: number;
+  last: boolean;
+}
+
+export interface CaptureStats {
+  sampleRate: number;
+  /** Audio-thread dropouts observed in the worklet (render quanta that never ran). */
+  glitches: number;
+  glitchFrames: number;
+  mic?: { settings: MediaTrackSettings; label: string };
+  tab?: { settings: MediaTrackSettings; label: string };
+}
 
 export class CaptureError extends Error {
   constructor(
@@ -20,9 +60,17 @@ export interface RecorderOptions {
   /** URL of pcm-worklet.js. Default: /worklets/pcm-worklet.js */
   workletUrl?: string;
   micDeviceId?: string;
-  onFrame: (pcm: ArrayBuffer, seq: number) => void;
-  /** 0..1 RMS level, ~10×/s — drive the audio meter with it. */
-  onLevel?: (level: number) => void;
+  micProcessing?: MicProcessing;
+  /** Per-source frames (protocol 2). */
+  onSourceFrame?: (f: SourceFrame) => void;
+  /**
+   * Legacy single-stream callback (protocol 1): receives ONE source only — the mic, or the tab in tab-only
+   * mode. Kept for backward compatibility; tab+mic with protocol 1 would lose the tab, so use onSourceFrame.
+   */
+  onFrame?: (pcm: ArrayBuffer, seq: number) => void;
+  /** 0..1 level, ~10×/s per source — drive the audio meters with it. */
+  onLevel?: (level: number, source: AudioSource) => void;
+  onStats?: (s: CaptureStats) => void;
   /** A source ended on its own (user clicked "Stop sharing", mic unplugged…). */
   onEnded?: (reason: string) => void;
 }
@@ -43,12 +91,26 @@ export class VinxaRecorder {
   private streams: MediaStream[] = [];
   private startedAt = 0;
   private stopped = false;
+  private captured = 0;
+  private stats: CaptureStats = { sampleRate: 0, glitches: 0, glitchFrames: 0 };
+  readonly sources: AudioSource[];
 
-  constructor(private opts: RecorderOptions) {}
+  constructor(private opts: RecorderOptions) {
+    this.sources = sourcesFor(opts.source);
+  }
 
-  /** Elapsed recording time in ms — use for highlight offsets and the timer. */
+  /** Elapsed wall-clock recording time in ms — use for the timer. */
   get elapsedMs() {
     return this.startedAt ? performance.now() - this.startedAt : 0;
+  }
+
+  /**
+   * Captured audio time in ms on the MEETING clock (frames produced × 100 ms). Use this for highlight offsets:
+   * it is the same clock as transcript timestamps, unlike wall-clock time (which drifts from it when the audio
+   * thread stalls or the page is throttled).
+   */
+  get capturedMs() {
+    return this.captured * 100;
   }
 
   async start(): Promise<void> {
@@ -96,12 +158,14 @@ export class VinxaRecorder {
 
       let mic: MediaStream | null = null;
       if (source !== "tab") {
+        const voice = (this.opts.micProcessing ?? "voice") === "voice";
         try {
           mic = await navigator.mediaDevices.getUserMedia({
             audio: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true,
+              echoCancellation: voice,
+              noiseSuppression: voice,
+              autoGainControl: voice,
+              channelCount: 1,
               ...(this.opts.micDeviceId ? { deviceId: { exact: this.opts.micDeviceId } } : {}),
             },
             video: false,
@@ -114,29 +178,48 @@ export class VinxaRecorder {
         this.streams.push(mic);
       }
 
-      // 2. Graph: sources → gain (0.5 each when mixing) → worklet → zero-gain sink → destination
+      // 2. Graph: mic → merger ch0, tab → merger ch1 → worklet (2 discrete channels) → zero-gain sink → destination.
+      //    Each merger input downmixes its source to mono ("speakers" rules: stereo tab audio → (L+R)/2).
+      //    No gain staging: each source keeps its full level (the old graph mixed both at 0.5 into one channel).
       const ctx = this.ctx;
       if (ctx.state === "suspended") await ctx.resume();
       await ctx.audioWorklet.addModule(this.opts.workletUrl ?? "/worklets/pcm-worklet.js");
-      const node = new AudioWorkletNode(ctx, "vinxa-pcm", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: "explicit" });
+      const node = new AudioWorkletNode(ctx, "vinxa-pcm", {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        channelCount: 2,
+        channelCountMode: "explicit",
+        channelInterpretation: "discrete",
+        processorOptions: { sources: this.sources },
+      });
       this.node = node;
-      const mixGain = tab && mic ? 0.5 : 1;
-      for (const s of [tab, mic]) {
-        if (!s) continue;
-        const src = ctx.createMediaStreamSource(new MediaStream(s.getAudioTracks()));
-        const g = ctx.createGain();
-        g.gain.value = mixGain;
-        src.connect(g).connect(node);
-      }
+      const merger = ctx.createChannelMerger(2);
+      if (mic) ctx.createMediaStreamSource(new MediaStream(mic.getAudioTracks())).connect(merger, 0, 0);
+      if (tab) ctx.createMediaStreamSource(new MediaStream(tab.getAudioTracks())).connect(merger, 0, 1);
+      merger.connect(node);
       const sink = ctx.createGain();
       sink.gain.value = 0;
       node.connect(sink).connect(ctx.destination);
 
+      const legacySource: AudioSource = this.sources[0];
       node.port.onmessage = (e) => {
-        if (e.data?.type !== "frame" || this.stopped) return;
-        this.opts.onFrame(e.data.pcm, e.data.seq);
-        this.opts.onLevel?.(e.data.level);
+        const d = e.data;
+        if (d?.type === "stats") {
+          this.stats = { ...this.stats, sampleRate: d.sampleRate, glitches: d.glitches, glitchFrames: d.glitchFrames };
+          return this.opts.onStats?.(this.stats);
+        }
+        if (d?.type !== "frame" || this.stopped) return;
+        if (d.source === this.sources[0]) this.captured = d.seq + 1;
+        this.opts.onSourceFrame?.({ source: d.source, seq: d.seq, pcm: d.pcm, rms: d.rms, peak: d.peak, clipped: d.clipped, last: !!d.last });
+        if (this.opts.onFrame && d.source === legacySource) this.opts.onFrame(d.pcm, d.seq);
+        this.opts.onLevel?.(d.level, d.source);
       };
+      const describe = (s: MediaStream | null) => {
+        const t = s?.getAudioTracks()[0];
+        return t ? { settings: t.getSettings(), label: t.label } : undefined;
+      };
+      this.stats = { ...this.stats, sampleRate: ctx.sampleRate, mic: describe(mic), tab: describe(tab) };
+      this.opts.onStats?.(this.stats);
 
       // 3. Lifecycle: a source ending (e.g. "Stop sharing") ends the recording visibly.
       for (const s of this.streams)

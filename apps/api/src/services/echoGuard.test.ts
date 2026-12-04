@@ -42,3 +42,11 @@ test("text normalisation: punctuation and case do not defeat matching; Devanagar
   g.addTabWords([{ w: "Thursday.", s: 100, e: 400, c: 1 }, { w: "ठीक", s: 500, e: 700, c: 1 }, { w: "है", s: 750, e: 900, c: 1 }]);
   assert.deepEqual(g.echoMask([{ w: "thursday", s: 300, e: 500, c: 1 }, { w: "ठीक", s: 650, e: 800, c: 1 }, { w: "है", s: 900, e: 1000, c: 1 }]), [true, true, true]);
 });
+
+test("live (interim) tab words are matched too, and a tab final clears them", () => {
+  const g = new EchoGuard();
+  g.setTabInterim(words("ship the release on Friday", 2_000));
+  assert.equal(g.filterSegment(seg(words("ship the release on Friday", 2_180))), null);
+  g.setTabInterim([]);
+  assert.equal(g.filterSegment(seg(words("ship the release on Friday", 2_180)))?.text, "ship the release on Friday");
+});

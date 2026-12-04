@@ -22,7 +22,7 @@ import { deleteRetainedAudio, readRetainedAudio } from "./retention.ts";
 import { EchoGuard } from "./echoGuard.ts";
 import { runNotesJob } from "./jobs.ts";
 
-interface BatchWord {
+export interface BatchWord {
   word: string;
   punctuated_word?: string;
   start: number;
@@ -104,6 +104,19 @@ export function mapSpeakers(batch: BatchWord[], live: Segment[]): Map<number, st
 }
 
 /** Build refined segments for one source. Exported for tests. */
+const asWord = (w: BatchWord): Word => ({ w: w.punctuated_word || w.word || "", s: Math.round(w.start * 1000), e: Math.round(w.end * 1000), c: null });
+
+/**
+ * Remove leaked tab audio from the refined mic words at the WORD level, before segmenting. Filtering whole
+ * segments afterwards is wrong here: leaked words bridge the pause between two local turns, so both turns
+ * become one segment spanning the remote speaker's turn and the merged transcript is out of order.
+ */
+export function dropEchoWords(guard: EchoGuard, words: BatchWord[]): BatchWord[] {
+  const mask = guard.echoMask(words.map(asWord));
+  guard.suppressedWords += mask.filter(Boolean).length;
+  return words.filter((_, i) => !mask[i]);
+}
+
 export function buildRefinedSegments(
   source: AudioSource,
   batch: BatchWord[],
@@ -183,7 +196,9 @@ export async function runRefinement(meetingId: string): Promise<boolean> {
     const t0 = Date.now();
 
     const live = await repo.getSegments(meetingId);
-    const sources: AudioSource[] = m.sourceMode === "tab+mic" ? ["mic", "tab"] : [m.sourceMode === "tab" ? "tab" : "mic"];
+    // tab first: its words are what the echo guard checks the mic against
+    const sources: AudioSource[] = m.sourceMode === "tab+mic" ? ["tab", "mic"] : [m.sourceMode === "tab" ? "tab" : "mic"];
+    const echo = m.sourceMode === "tab+mic" && config.echoGuard ? new EchoGuard() : null;
     const singleLocalMic = m.sourceMode === "tab+mic" && (m.localSpeakerMode ?? "single") === "single";
 
     // label registry continues from the live transcript so renames still apply and new labels never collide
@@ -197,18 +212,14 @@ export async function runRefinement(meetingId: string): Promise<boolean> {
       const pcm = readRetainedAudio(meetingId, source);
       if (!pcm) throw new Error(`retained ${source} audio is unavailable (server restarted or audio expired)`);
       const singleLocal = source === "mic" && singleLocalMic;
-      const words = await transcribeBatch(m, pcm, !singleLocal);
+      let words = await transcribeBatch(m, pcm, !singleLocal);
+      if (echo && source === "tab") echo.addTabWords(words.map(asWord));
+      if (echo && source === "mic") words = dropEchoWords(echo, words);
       const liveOfSource = live.filter((s) => (s.source ?? (m.sourceMode === "tab" ? "tab" : "mic")) === source);
       refined.push(...buildRefinedSegments(source, words, liveOfSource, { singleLocal, nextLabel, labelIds, lowSpeakerConfidence: config.lowSpeakerConfidence }));
     }
 
-    // echo guard on the refined mic words too (same rule as live)
-    let out = refined;
-    if (m.sourceMode === "tab+mic" && config.echoGuard) {
-      const g = new EchoGuard();
-      g.addTabWords(refined.filter((s) => s.source === "tab").flatMap((s) => s.words ?? []).sort((a, b) => a.s - b.s));
-      out = refined.map((s) => (s.source === "mic" ? g.filterSegment(s) : s)).filter((s): s is Segment => s !== null);
-    }
+    let out = refined.sort((a, b) => a.startMs - b.startMs);
 
     // user corrections win: keep edited segments, drop refined segments overlapping them (same source)
     const edited = live.filter((s) => s.edited);

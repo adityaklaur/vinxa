@@ -123,6 +123,7 @@ export class TranscriptEngine {
   private epoch = 0;
   private epochOffsetMs = 0;
   private finalizedUntilMs = 0;
+  private heardUntilMs = 0;
   private recent: string[] = []; // identities of finalized words, for dedupe
   private recentSet = new Set<string>();
   private lastFinalKey: string | null | undefined = undefined;
@@ -145,6 +146,11 @@ export class TranscriptEngine {
   /** Meeting time (ms) up to which this source's audio has been finalized by the provider. */
   get finalizedThroughMs() {
     return this.finalizedUntilMs;
+  }
+
+  /** Meeting time (ms) up to which the provider has reported on this source's audio (interim OR final). */
+  get heardThroughMs() {
+    return Math.max(this.heardUntilMs, this.finalizedUntilMs);
   }
 
   private keyFor(w: SttWord): string | null {
@@ -193,6 +199,8 @@ export class TranscriptEngine {
   /** Feed one provider result. Returns new final segments and the complete interim row set for this source. */
   ingest(r: SttResult): { finals: Segment[]; interim: InterimSegment[]; revision: number } {
     this.revision++;
+    if (r.start !== undefined && r.duration !== undefined)
+      this.heardUntilMs = Math.max(this.heardUntilMs, Math.round((r.start + r.duration) * 1000) + this.epochOffsetMs);
     const words = this.toWords(r).filter((w) => !this.recentSet.has(this.identity(w)));
 
     if (!r.isFinal) {

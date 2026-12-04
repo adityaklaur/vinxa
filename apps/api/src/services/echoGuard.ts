@@ -33,6 +33,8 @@ export const normWord = (w: string) =>
 
 export class EchoGuard {
   private tab: { t: string; s: number }[] = [];
+  /** The tab's current (not yet final) words — replaced wholesale on every tab interim result. */
+  private provisional: { t: string; s: number }[] = [];
   suppressedWords = 0;
 
   constructor(private o: EchoGuardOptions = DEFAULTS) {}
@@ -48,6 +50,14 @@ export class EchoGuard {
     while (this.tab.length && this.tab[0].s < horizon) this.tab.shift();
   }
 
+  /**
+   * Record the tab's live (interim) words. Lets held mic finals be checked against tab speech the provider has
+   * heard but not yet finalized, so they can be released without waiting for the tab's final.
+   */
+  setTabInterim(words: Word[]) {
+    this.provisional = words.map((w) => ({ t: normWord(w.w), s: w.s })).filter((x) => x.t);
+  }
+
   private isEchoWord(w: Word): boolean {
     const t = normWord(w.w);
     if (!t) return false;
@@ -56,6 +66,7 @@ export class EchoGuard {
       if (x.s < w.s - this.o.maxLagMs) break;
       if (x.t === t && x.s <= w.s + this.o.leadMs) return true;
     }
+    for (const x of this.provisional) if (x.t === t && x.s >= w.s - this.o.maxLagMs && x.s <= w.s + this.o.leadMs) return true;
     return false;
   }
 

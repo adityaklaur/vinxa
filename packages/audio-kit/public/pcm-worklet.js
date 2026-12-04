@@ -10,11 +10,12 @@
  *   seq is shared by all sources: frame k of every source covers the same 100 ms of the meeting clock.
  *   { type: "stats", sampleRate, ratio, quanta, glitches, glitchFrames }   about once a second
  *
- * Resampling: Kaiser-windowed sinc low-pass (cut-off 8 kHz, ±0.8 kHz transition, ≈ 70 dB stop-band — content
- * that would alias into 0–7.2 kHz is suppressed), evaluated at the exact fractional input position through a
+ * Resampling: Kaiser-windowed sinc low-pass (cut-off 8 kHz; measured: flat to 6.5 kHz, ≥ 75 dB rejection of 9–12 kHz
+ * input at 48 and 44.1 kHz — eval/lib/worklet.test.ts) so content
+ * that would alias back into the speech band is suppressed), evaluated at the exact fractional input position through a
  * 64-phase table with linear phase interpolation. Works for any input rate. Latency ≈ 22 output samples (1.4 ms).
- * The previous worklet used a 4th-order Butterworth at 7 kHz + linear interpolation: only ≈ 6 dB of
- * attenuation at 8 kHz, so sibilant energy at 8–12 kHz folded back into the 4–8 kHz speech band.
+ * The previous worklet used a 4th-order Butterworth at 7 kHz + linear interpolation: only 11–25 dB of
+ * alias rejection (measured), so sibilant energy at 8–12 kHz folded back into the 4–8 kHz speech band.
  *
  * Silence is produced when a source has no signal, so the meeting clock never stalls.
  * Serve this file at /worklets/pcm-worklet.js (Next.js: apps/web/public/worklets/).

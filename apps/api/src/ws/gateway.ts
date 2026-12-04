@@ -50,6 +50,8 @@ const STT_RETRY_DELAYS_MS = [500, 1000, 2000, 4000, 8000];
 const MAX_REOPEN_QUEUE_FRAMES = 300;
 /** tab+mic: how long a mic final may wait for the tab stream to finalize the same time span (echo check). */
 const ECHO_HOLD_MAX_MS = 2500;
+/** A mic final is released once the tab has been heard this far past its end (≥ the echo guard's lead window). */
+const ECHO_MARGIN_MS = 200;
 
 /** One active session per meeting (survives client reconnects). */
 const active = new Map<string, Session>();
@@ -465,6 +467,7 @@ class Session {
   private onFinals(source: AudioSource, segs: Segment[]) {
     if (this.echo && source === "tab") {
       for (const s of segs) this.echo.addTabWords(s.words ?? []);
+      this.echo.setTabInterim([]); // a final replaces the tab's live rows
       this.emitFinals(segs);
       this.releaseHeld(false);
       return;
@@ -481,12 +484,14 @@ class Session {
   private releaseHeld(force: boolean) {
     if (!this.echo || !this.heldMic.length) return;
     const tab = this.sources.get("tab");
-    const through = tab?.engine.finalizedThroughMs ?? Infinity;
+    // The tab has been HEARD through this point (interim or final). Every tab word in that span is known to the
+    // guard — finalized words via addTabWords, live ones via setTabInterim — so mic words there can be judged.
+    const through = tab?.engine.heardThroughMs ?? Infinity;
     const tabDown = !tab || tab.state === "failed" || tab.state === "closed";
     const out: Segment[] = [];
     while (this.heldMic.length) {
       const { seg, at } = this.heldMic[0];
-      const ready = force || tabDown || through >= seg.endMs + 300 || Date.now() - at > ECHO_HOLD_MAX_MS;
+      const ready = force || tabDown || through >= seg.endMs + ECHO_MARGIN_MS || Date.now() - at > ECHO_HOLD_MAX_MS;
       if (!ready) break;
       this.heldMic.shift();
       const clean = this.echo.filterSegment(seg);
@@ -515,6 +520,10 @@ class Session {
   }
 
   private onInterim(source: AudioSource, rows: InterimSegment[], revision: number) {
+    if (this.echo && source === "tab") {
+      this.echo.setTabInterim(rows.flatMap((r) => r.words));
+      this.releaseHeld(false);
+    }
     if (this.echo && source === "mic")
       rows = rows
         .map((r) => {
