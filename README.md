@@ -16,7 +16,7 @@ scripts/               sync-frontend.mjs: copies the worklet/recorder/frame code
 **Transcription quality:** what was wrong, what changed, and before/after measurements are in
 **[TRANSCRIPTION_IMPROVEMENTS.md](TRANSCRIPTION_IMPROVEMENTS.md)**.
 
-The frontend (Next.js, `apps/web`) is built separately. See **[FRONTEND_INTEGRATION.md](FRONTEND_INTEGRATION.md)**.
+The frontend (Next.js) lives in `apps/web`: `npm run dev:web` → http://localhost:3000 (set `NEXT_PUBLIC_API_URL=http://localhost:8080` in `apps/web/.env.local`). See **[FRONTEND_INTEGRATION.md](FRONTEND_INTEGRATION.md)**.
 
 ## Run it (no keys needed)
 

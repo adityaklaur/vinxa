@@ -1,7 +1,7 @@
 # Transcription accuracy and speaker diarization — what was wrong, what changed, what it measured
 
-Branch `feat/transcription-accuracy` in both repos (`vinxa` baseline commit `0203503`, `vinxa-web frontend`
-baseline commit `9877831`). Everything below was measured on 2026-12-04 against the **real Deepgram API**
+Branch `feat/transcription-accuracy` (backend baseline commit `0203503`, frontend baseline commit `9877831`, now
+`apps/web`). Frontend paths below are relative to `apps/web`. Everything below was measured on 2026-12-04 against the **real Deepgram API**
 (Nova-3) unless it says otherwise.
 
 > **About the numbers.** The evaluation set is **synthetic**: macOS `say` voices (Rishi, Aman and Tara for
@@ -306,7 +306,7 @@ limits.
 - **Limits:** Editing text clears that row's word timings and confidence (they no longer match). Corrections
   are per line, not "merge speakers".
 
-### 4.10 Frontend (`vinxa-web frontend`)
+### 4.10 Frontend (`apps/web`)
 
 - Labels come from the server ("You", "Speaker 3"), fixing RC8; the colour comes from a stable index.
 - Multiple live rows per source; finals are kept in time order.

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Copies the shared capture code into the Next.js frontend (a separate repo without workspace links):
+ * Copies the shared capture code into the Next.js app (apps/web), which keeps its own copies so it builds standalone:
  *   packages/audio-kit/public/pcm-worklet.js  → <web>/public/worklets/pcm-worklet.js
  *   packages/audio-kit/src/recorder.ts        → <web>/src/lib/audio/recorder.ts   (import paths adapted)
  *   packages/contracts/src/frame.ts           → <web>/src/lib/audio/frame.ts
- * Usage: node scripts/sync-frontend.mjs [path/to/vinxa-web]   (default: ../vinxa-web frontend)
+ * Usage: node scripts/sync-frontend.mjs [path/to/web]   (default: apps/web)
  *        --check   exit 1 if the frontend copies are out of date (CI)
  */
 import fs from "node:fs";
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
 const check = argv.includes("--check");
-const web = path.resolve(argv.find((a) => !a.startsWith("--")) ?? path.join(root, "../vinxa-web frontend"));
+const web = path.resolve(argv.find((a) => !a.startsWith("--")) ?? path.join(root, "apps/web"));
 
 const files = [
   { from: "packages/audio-kit/public/pcm-worklet.js", to: "public/worklets/pcm-worklet.js", map: (s) => s },

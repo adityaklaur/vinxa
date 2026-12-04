@@ -78,7 +78,7 @@ Owner of this part: backend, streaming and audio. The frontend is built by a tea
 
 ## 2026-12-04: session 2 — transcription accuracy and diarization
 
-Branch `feat/transcription-accuracy` (both repos). Full write-up: [TRANSCRIPTION_IMPROVEMENTS.md](TRANSCRIPTION_IMPROVEMENTS.md).
+Branch `feat/transcription-accuracy`. The frontend now lives in this repo at `apps/web`. Full write-up: [TRANSCRIPTION_IMPROVEMENTS.md](TRANSCRIPTION_IMPROVEMENTS.md).
 
 ### Done
 - [x] Evaluation harness (`eval/`): 10 synthetic scenarios; WER, CER, DER, cpWER, latency, lost frames, cost; real-time streaming through the real API; browser E2E with Chrome
